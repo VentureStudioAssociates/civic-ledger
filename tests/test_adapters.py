@@ -107,6 +107,45 @@ def test_fail_closed_on_undated_transaction_and_unresolved_account(tmp_path: Pat
     with pytest.raises(AdapterError, match="unresolved category"):
         ingest_ledger(unresolved, DEFAULT_POLICY, profile="quickbooks")
 
+    # Undated vendor named "Total Landscaping" with invoice/account must NOT be treated as subtotal
+    total_vendor = tmp_path / "total_vendor.csv"
+    total_vendor.write_text(
+        "Date,Transaction Type,Num,Name,Memo/Description,Account,Amount,Class\n"
+        ",Check,INV-900,Total Landscaping,Spring mow,6100 Landscaping,-900.00,Operating\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(AdapterError, match="missing Date on a non-subtotal transaction row"):
+        ingest_ledger(total_vendor, DEFAULT_POLICY, profile="quickbooks")
+
+    # Non-empty unrecognized account ZZ999 must NOT fall back to memo keyword "water"
+    zz_acct = tmp_path / "zz_acct.csv"
+    zz_acct.write_text(
+        "Date,Transaction Type,Num,Name,Memo/Description,Account,Amount,Class\n"
+        "05/01/2025,Check,102,Pipe Co,water valve fix,ZZ999,-500.00,Operating\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(AdapterError, match="unresolved category"):
+        ingest_ledger(zz_acct, DEFAULT_POLICY, profile="quickbooks")
+
+    # Non-empty unrecognized fund ("Unreserved" or "Unknown" with Reserve Study account) must fail closed
+    bad_fund_1 = tmp_path / "bad_fund_1.csv"
+    bad_fund_1.write_text(
+        "Date,Transaction Type,Num,Name,Memo/Description,Account,Amount,Class\n"
+        "05/01/2025,Check,103,Vendor A,Work,6100 Landscaping,-500.00,Unreserved\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(AdapterError, match="unresolved fund"):
+        ingest_ledger(bad_fund_1, DEFAULT_POLICY, profile="quickbooks")
+
+    bad_fund_2 = tmp_path / "bad_fund_2.csv"
+    bad_fund_2.write_text(
+        "Date,Transaction Type,Num,Name,Memo/Description,Account,Amount,Class\n"
+        "05/01/2025,Check,104,Advisors,Study,7300 Reserve Study,-500.00,Unknown\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(AdapterError, match="unresolved fund"):
+        ingest_ledger(bad_fund_2, DEFAULT_POLICY, profile="quickbooks")
+
 
 def test_subtotal_row_explicitly_excluded_and_toml_mapping_override_works(tmp_path: Path) -> None:
     custom_csv = tmp_path / "custom.csv"

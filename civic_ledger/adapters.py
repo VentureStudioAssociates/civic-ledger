@@ -76,7 +76,7 @@ _CATEGORY_KEYWORDS: tuple[tuple[str, str], ...] = (
 
 _APPROVAL_RE = re.compile(r"\b(BD-\d{4}-\d+|APR-[A-Za-z0-9-]+)\b")
 _PROJECT_RE = re.compile(r"\b(PRJ-[A-Za-z0-9-]+)\b")
-_SUBTOTAL_RE = re.compile(r"^\s*(total|subtotal|grand total)\b", re.IGNORECASE)
+_SUBTOTAL_RE = re.compile(r"\A\s*(?:total|subtotal|grand total)(?:\s*:|\s+for\b.*)?\s*\Z", re.IGNORECASE)
 
 
 class AdapterError(ValueError):
@@ -276,10 +276,15 @@ def _resolve_category(
     if override and acct_norm in override.categories:
         return override.categories[acct_norm], "override"
 
-    acct_low = account_text.casefold()
-    for keyword, category in _CATEGORY_KEYWORDS:
-        if keyword in acct_low and category in policy.categories:
-            return category, "account_keyword"
+    if account_text.strip():
+        acct_low = account_text.casefold()
+        for keyword, category in _CATEGORY_KEYWORDS:
+            if keyword in acct_low and category in policy.categories:
+                return category, "account_keyword"
+        raise AdapterError(
+            f"Row {row_no}: unresolved category for account {account_text!r}. "
+            f"Add an explicit entry under [categories] in a --mapping TOML file."
+        )
 
     memo_low = memo_text.casefold()
     for keyword, category in _CATEGORY_KEYWORDS:
@@ -287,9 +292,18 @@ def _resolve_category(
             return category, "memo_keyword"
 
     raise AdapterError(
-        f"Row {row_no}: unresolved category for account {account_text!r} (memo: {memo_text!r}). "
+        f"Row {row_no}: unresolved category for blank account (memo: {memo_text!r}). "
         f"Add an explicit entry under [categories] in a --mapping TOML file."
     )
+
+
+def _match_fund_token(text: str, policy: AuditPolicy) -> str | None:
+    low = text.casefold()
+    for f_name in sorted(policy.funds, key=len, reverse=True):
+        for variant in (f_name, f_name.replace("_", " ")):
+            if re.search(rf"(?<![a-z0-9_]){re.escape(variant)}(?![a-z0-9_])", low):
+                return f_name
+    return None
 
 
 def _resolve_fund(
@@ -299,23 +313,31 @@ def _resolve_fund(
     override: MappingOverride | None,
     row_no: int,
 ) -> str:
-    if override:
-        for candidate in (fund_text, account_text):
-            norm = normalize_key(candidate)
-            if norm and norm in override.funds:
-                return override.funds[norm]
+    if fund_text.strip():
+        norm_fund = normalize_key(fund_text)
+        if override and norm_fund in override.funds:
+            return override.funds[norm_fund]
+        matched = _match_fund_token(fund_text, policy)
+        if matched is not None:
+            return matched
+        raise AdapterError(
+            f"Row {row_no}: unresolved fund {fund_text!r} (allowed policy funds: {sorted(policy.funds)}). "
+            f"Add an explicit entry under [funds] in a --mapping TOML file."
+        )
 
-    combined = f"{fund_text} {account_text}".casefold()
-    for f_name in sorted(policy.funds, key=len, reverse=True):
-        token = f_name.replace("_", " ")
-        if f_name in combined or token in combined:
-            return f_name
+    if account_text.strip():
+        norm_acct = normalize_key(account_text)
+        if override and norm_acct in override.funds:
+            return override.funds[norm_acct]
+        matched = _match_fund_token(account_text, policy)
+        if matched is not None:
+            return matched
 
-    if not fund_text.strip() and "operating" in policy.funds:
+    if "operating" in policy.funds:
         return "operating"
 
     raise AdapterError(
-        f"Row {row_no}: unresolved fund {fund_text!r} (allowed policy funds: {sorted(policy.funds)}). "
+        f"Row {row_no}: unresolved fund (blank fund column; allowed policy funds: {sorted(policy.funds)}). "
         f"Add an explicit entry under [funds] in a --mapping TOML file."
     )
 
@@ -519,8 +541,14 @@ def ingest_ledger(
         vendor = val("vendor")
         desc = val("description")
         if not date_raw:
+            has_tx_fields = bool(val("invoice_id") or val("account") or val("transaction_type"))
             first_nonempty = next((c.strip() for c in raw_row if c.strip()), "")
-            if _SUBTOTAL_RE.match(first_nonempty) or _SUBTOTAL_RE.match(vendor) or _SUBTOTAL_RE.match(desc):
+            is_subtotal_label = (
+                bool(_SUBTOTAL_RE.fullmatch(first_nonempty))
+                or bool(_SUBTOTAL_RE.fullmatch(vendor))
+                or bool(_SUBTOTAL_RE.fullmatch(desc))
+            )
+            if is_subtotal_label and not has_tx_fields:
                 excluded_rows.append({"row": line_no, "reason": "subtotal_row"})
                 continue
             raise AdapterError(

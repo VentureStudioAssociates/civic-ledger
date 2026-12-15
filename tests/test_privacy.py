@@ -87,3 +87,9 @@ def test_explain_rejects_unexpected_fields(tmp_path: Path) -> None:
     tampered_desc["findings"][0]["evidence"][0]["description"] = {"raw_rows": ["secret"]}
     with pytest.raises(PrivacyBoundaryError, match="description must be str"):
         generate_board_prompt(tampered_desc)
+
+    # Trailing newline on 64-char SHA-256 hash must be rejected
+    tampered_hash = json.loads((out_dir / "audit_findings.json").read_text(encoding="utf-8"))
+    tampered_hash["ledger_sha256"] = tampered_hash["ledger_sha256"] + "\n"
+    with pytest.raises(PrivacyBoundaryError, match="64-char hex SHA-256"):
+        generate_board_prompt(tampered_hash)

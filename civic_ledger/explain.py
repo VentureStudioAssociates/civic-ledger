@@ -10,7 +10,7 @@ import re
 from civic_ledger import SCHEMA_VERSION
 from civic_ledger.rules import RULE_ORDER
 
-_HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
+_HEX64_RE = re.compile(r"\A[0-9a-f]{64}\Z")
 
 ALLOWED_TOP_LEVEL_KEYS: frozenset[str] = frozenset(
     {
@@ -144,7 +144,7 @@ def validate_findings_payload(payload: object) -> dict:
 
     for hash_key in ("ledger_sha256", "policy_sha256"):
         val = payload[hash_key]
-        if not isinstance(val, str) or not _HEX64_RE.match(val):
+        if not isinstance(val, str) or not _HEX64_RE.fullmatch(val):
             raise PrivacyBoundaryError(f"Findings JSON field {hash_key!r} must be a 64-char hex SHA-256")
 
     if not _matches_type(payload["rows_checked"], "int") or payload["rows_checked"] < 0:
