@@ -1,0 +1,67 @@
+{
+  "fixture": "oakridge-hoa",
+  "rows_total": 288,
+  "expected_groups": [
+    {
+      "rule_id": "DUP_INVOICE",
+      "flagged_transaction_ids": [
+        "TX0064",
+        "TX0072"
+      ],
+      "note": "Duplicate landscaping invoice GL-2025-0318 paid 12 days apart with vendor casing/spacing drift."
+    },
+    {
+      "rule_id": "DUP_INVOICE",
+      "flagged_transaction_ids": [
+        "TX0152",
+        "TX0168"
+      ],
+      "note": "Duplicate pool pump invoice CP-8841 paid 19 days apart by check then ACH."
+    },
+    {
+      "rule_id": "SPLIT_THRESHOLD",
+      "flagged_transaction_ids": [
+        "TX0110",
+        "TX0114"
+      ],
+      "note": "Two unapproved Ridgeway Electrical invoices ($1,420 + $1,380 = $2,800) within 4 days on PRJ-GATE-2025."
+    },
+    {
+      "rule_id": "RESERVE_DRIFT",
+      "flagged_transaction_ids": [
+        "TX0185"
+      ],
+      "note": "Routine operating landscaping ($1,950) paid out of reserve fund."
+    },
+    {
+      "rule_id": "FEE_SPIKE",
+      "flagged_transaction_ids": [
+        "TX0221"
+      ],
+      "note": "October management fee spiked to $2,450 (+36.1% / +$650 over prior 3-month median of $1,800)."
+    },
+    {
+      "rule_id": "MISSING_APPROVAL",
+      "flagged_transaction_ids": [
+        "TX0092"
+      ],
+      "note": "Unapproved $3,200 gutter/fascia repair above $2,500 threshold."
+    },
+    {
+      "rule_id": "MISSING_APPROVAL",
+      "flagged_transaction_ids": [
+        "TX0256"
+      ],
+      "note": "Unapproved $2,850 outside legal bill above $2,500 threshold."
+    },
+    {
+      "rule_id": "ROUND_NUMBER_REPEAT",
+      "flagged_transaction_ids": [
+        "TX0200",
+        "TX0209",
+        "TX0218"
+      ],
+      "note": "Three unapproved $600 round-dollar handyman invoices within 21 days."
+    }
+  ]
+}

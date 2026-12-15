@@ -1,0 +1,7 @@
+Date,Account,Property,Reference,Payee / Payer,Description / Memo,Debit,Credit,Class / Fund,Transaction Type
+2025-01-01,4010 Homeowner Dues,Oakridge HOA,,Oakridge Owners Batch A,January assessment collection,,8400.00,Operating Fund,E-Payment
+2025-03-10,7100 Capital Repair,Oakridge HOA,ARG-2025-101,Apex Roofing & Gutters,Clubhouse roof phase 1 BD-2025-05 PRJ-ROOF,6800.00,,Reserve Fund,Check
+2025-08-14,6100 Landscaping,Oakridge HOA,GL-RES-0814,Greenleaf Grounds,Summer turf fertilizing from reserve,1950.00,,Reserve Fund,E-Payment
+2025-09-04,6300 Maintenance,Oakridge HOA,BH-101,Brightside Handyman LLC,Misc clubhouse handyman work,600.00,,Operating Fund,Check
+2025-09-14,6300 Maintenance,Oakridge HOA,BH-102,Brightside Handyman LLC,Misc common area repair,600.00,,Operating Fund,Check
+2025-09-25,6300 Maintenance,Oakridge HOA,BH-103,Brightside Handyman LLC,Misc gate and fence maintenance,600.00,,Operating Fund,Check

@@ -1,0 +1,289 @@
+date,transaction_id,vendor,invoice_id,amount,category,fund,payment_method,approval_id,project_id,description
+2025-01-01,TX0001,Harborview Property Mgmt,HPM-2025-01,1800.00,management_fee,operating,ach,,,2025-01 contracted monthly property management fee
+2025-01-01,TX0002,Oakridge Owners Batch A,,-8400.00,hoa_dues,operating,ach,,,2025-01 monthly dues batch A (units 1-24)
+2025-01-02,TX0003,Oakridge Owners Batch B,,-8400.00,hoa_dues,operating,ach,,,2025-01 monthly dues batch B (units 25-48)
+2025-01-03,TX0004,Oakridge Owners Batch C,,-4200.00,hoa_dues,operating,check,,,2025-01 monthly dues batch C (units 49-60)
+2025-01-04,TX0005,Beacon Community Insurance,BCI-2025-Q1,3400.00,insurance,operating,ach,BD-2025-01,,Q1 master property and liability insurance (board approved)
+2025-01-05,TX0006,Oakridge Reserve Transfer,TRF-01A,3000.00,internal_transfer,operating,transfer,,,2025-01 scheduled reserve contribution transfer out
+2025-01-05,TX0007,Oakridge Reserve Transfer,TRF-01B,-3000.00,internal_transfer,reserve,transfer,,,2025-01 scheduled reserve contribution transfer in
+2025-01-06,TX0008,Greenleaf Grounds,GL-2025-0101,1425.00,landscaping,operating,ach,,,2025-01 routine lawn and common-area maintenance
+2025-01-08,TX0009,Metro Electric Co,MEC-0108,617.45,utilities,operating,ach,,,2025-01 common-area and street lighting electric
+2025-01-09,TX0010,Valley Water District,VWD-0109,490.20,utilities,operating,ach,,,2025-01 irrigation and clubhouse water
+2025-01-10,TX0011,Summit Disposal,SD-2025-01,600.00,utilities,operating,ach,,,2025-01 contracted trash and recycling service
+2025-01-11,TX0012,Civic Fiber Internet,CFI-0111,115.00,utilities,operating,card,,,2025-01 clubhouse and gate internet service
+2025-01-12,TX0013,Clearview Pool Service,CP-2025-01,475.00,general_maintenance,operating,check,,,2025-01 pool chemical balance and filter service
+2025-01-14,TX0014,SafeGate Systems,SG-0114,285.00,general_maintenance,operating,ach,,,2025-01 entry gate preventive inspection
+2025-01-15,TX0015,Evergreen Janitorial,EJ-0115,390.00,general_maintenance,operating,ach,,,2025-01 clubhouse cleaning service
+2025-01-16,TX0016,Oakridge Office Supply,OOS-0116,65.50,administrative,operating,card,,,"2025-01 postage, mailers, and board packets"
+2025-01-18,TX0017,Valley Pest Control,VPC-0118,210.00,general_maintenance,operating,ach,,,2025-01 perimeter pest treatment
+2025-01-19,TX0018,Meadowbrook Signage,MS-100,410.00,administrative,operating,check,,,Entrance monument sign lettering
+2025-01-20,TX0019,QuickPrint Mailers,QPM-0120,131.00,administrative,operating,card,,,2025-01 homeowner assessment notices
+2025-01-21,TX0020,Metro Fire & Safety,MFS-0121,195.00,general_maintenance,operating,check,,,2025-01 clubhouse alarm monitoring
+2025-01-22,TX0021,Harborview Portal Fee,HPF-0122,149.00,administrative,operating,ach,,,2025-01 online homeowner portal hosting
+2025-01-24,TX0022,Redwood Plumbing,RP-0124,319.75,general_maintenance,operating,check,,,2025-01 common-area plumbing service call
+2025-01-26,TX0023,Alder Creek CPA,AC-0126,425.00,legal_accounting,operating,ach,,,2025-01 monthly bank reconciliation and bookkeeping
+2025-02-01,TX0024,Harborview Property Mgmt,HPM-2025-02,1800.00,management_fee,operating,ach,,,2025-02 contracted monthly property management fee
+2025-02-01,TX0025,Oakridge Owners Batch A,,-8400.00,hoa_dues,operating,ach,,,2025-02 monthly dues batch A (units 1-24)
+2025-02-02,TX0026,Oakridge Owners Batch B,,-8400.00,hoa_dues,operating,ach,,,2025-02 monthly dues batch B (units 25-48)
+2025-02-03,TX0027,Oakridge Owners Batch C,,-4200.00,hoa_dues,operating,check,,,2025-02 monthly dues batch C (units 49-60)
+2025-02-05,TX0028,Cedar Tree Care,CTC-201,500.00,landscaping,operating,check,,,Dead limb removal near lot 14
+2025-02-05,TX0029,Oakridge Reserve Transfer,TRF-02A,3000.00,internal_transfer,operating,transfer,,,2025-02 scheduled reserve contribution transfer out
+2025-02-05,TX0030,Oakridge Reserve Transfer,TRF-02B,-3000.00,internal_transfer,reserve,transfer,,,2025-02 scheduled reserve contribution transfer in
+2025-02-06,TX0031,Greenleaf Grounds,GL-2025-0201,1425.00,landscaping,operating,ach,,,2025-02 routine lawn and common-area maintenance
+2025-02-08,TX0032,Metro Electric Co,MEC-0208,624.45,utilities,operating,ach,,,2025-02 common-area and street lighting electric
+2025-02-09,TX0033,Valley Water District,VWD-0209,495.20,utilities,operating,ach,,,2025-02 irrigation and clubhouse water
+2025-02-10,TX0034,Summit Disposal,SD-2025-02,600.00,utilities,operating,ach,,,2025-02 contracted trash and recycling service
+2025-02-11,TX0035,Civic Fiber Internet,CFI-0211,115.00,utilities,operating,card,,,2025-02 clubhouse and gate internet service
+2025-02-12,TX0036,Clearview Pool Service,CP-2025-02,475.00,general_maintenance,operating,check,,,2025-02 pool chemical balance and filter service
+2025-02-14,TX0037,SafeGate Systems,SG-0214,285.00,general_maintenance,operating,ach,,,2025-02 entry gate preventive inspection
+2025-02-15,TX0038,Evergreen Janitorial,EJ-0215,390.00,general_maintenance,operating,ach,,,2025-02 clubhouse cleaning service
+2025-02-16,TX0039,Oakridge Office Supply,OOS-0216,66.50,administrative,operating,card,,,"2025-02 postage, mailers, and board packets"
+2025-02-18,TX0040,Valley Pest Control,VPC-0218,210.00,general_maintenance,operating,ach,,,2025-02 perimeter pest treatment
+2025-02-20,TX0041,Cedar Tree Care,CTC-202,500.00,landscaping,operating,check,,,Storm branch clearing near pond
+2025-02-20,TX0042,QuickPrint Mailers,QPM-0220,134.00,administrative,operating,card,,,2025-02 homeowner assessment notices
+2025-02-21,TX0043,Metro Fire & Safety,MFS-0221,195.00,general_maintenance,operating,check,,,2025-02 clubhouse alarm monitoring
+2025-02-22,TX0044,Harborview Portal Fee,HPF-0222,149.00,administrative,operating,ach,,,2025-02 online homeowner portal hosting
+2025-02-24,TX0045,Redwood Plumbing,RP-0224,323.75,general_maintenance,operating,check,,,2025-02 common-area plumbing service call
+2025-02-26,TX0046,Alder Creek CPA,AC-0226,425.00,legal_accounting,operating,ach,,,2025-02 monthly bank reconciliation and bookkeeping
+2025-02-27,TX0047,Greenleaf Grounds,GL-MULCH-02,285.00,landscaping,operating,check,,,2025-02 seasonal shrub trimming and mulch
+2025-03-01,TX0048,Harborview Property Mgmt,HPM-2025-03,1800.00,management_fee,operating,ach,,,2025-03 contracted monthly property management fee
+2025-03-01,TX0049,Oakridge Owners Batch A,,-8400.00,hoa_dues,operating,ach,,,2025-03 monthly dues batch A (units 1-24)
+2025-03-02,TX0050,Oakridge Owners Batch B,,-8400.00,hoa_dues,operating,ach,,,2025-03 monthly dues batch B (units 25-48)
+2025-03-03,TX0051,Oakridge Owners Batch C,,-4200.00,hoa_dues,operating,check,,,2025-03 monthly dues batch C (units 49-60)
+2025-03-05,TX0052,Oakridge Reserve Transfer,TRF-03A,3000.00,internal_transfer,operating,transfer,,,2025-03 scheduled reserve contribution transfer out
+2025-03-05,TX0053,Oakridge Reserve Transfer,TRF-03B,-3000.00,internal_transfer,reserve,transfer,,,2025-03 scheduled reserve contribution transfer in
+2025-03-06,TX0054,Greenleaf Grounds,GL-2025-0301,1425.00,landscaping,operating,ach,,,2025-03 routine lawn and common-area maintenance
+2025-03-08,TX0055,Metro Electric Co,MEC-0308,631.45,utilities,operating,ach,,,2025-03 common-area and street lighting electric
+2025-03-09,TX0056,Valley Water District,VWD-0309,500.20,utilities,operating,ach,,,2025-03 irrigation and clubhouse water
+2025-03-10,TX0057,Apex Roofing & Gutters,ARG-2025-101,6800.00,capital_repair,reserve,check,BD-2025-05,PRJ-CLUBHOUSE-ROOF,Board-approved clubhouse roof replacement phase 1
+2025-03-10,TX0058,Summit Disposal,SD-2025-03,600.00,utilities,operating,ach,,,2025-03 contracted trash and recycling service
+2025-03-11,TX0059,Civic Fiber Internet,CFI-0311,115.00,utilities,operating,card,,,2025-03 clubhouse and gate internet service
+2025-03-12,TX0060,Clearview Pool Service,CP-2025-03,475.00,general_maintenance,operating,check,,,2025-03 pool chemical balance and filter service
+2025-03-14,TX0061,SafeGate Systems,SG-0314,285.00,general_maintenance,operating,ach,,,2025-03 entry gate preventive inspection
+2025-03-15,TX0062,Evergreen Janitorial,EJ-0315,390.00,general_maintenance,operating,ach,,,2025-03 clubhouse cleaning service
+2025-03-16,TX0063,Oakridge Office Supply,OOS-0316,67.50,administrative,operating,card,,,"2025-03 postage, mailers, and board packets"
+2025-03-18,TX0064,Greenleaf Grounds,GL-2025-0318,1450.00,landscaping,operating,check,,,Spring drainage clearing and grading
+2025-03-18,TX0065,Valley Pest Control,VPC-0318,210.00,general_maintenance,operating,ach,,,2025-03 perimeter pest treatment
+2025-03-20,TX0066,QuickPrint Mailers,QPM-0320,137.00,administrative,operating,card,,,2025-03 homeowner assessment notices
+2025-03-21,TX0067,Metro Fire & Safety,MFS-0321,195.00,general_maintenance,operating,check,,,2025-03 clubhouse alarm monitoring
+2025-03-22,TX0068,Harborview Portal Fee,HPF-0322,149.00,administrative,operating,ach,,,2025-03 online homeowner portal hosting
+2025-03-24,TX0069,Redwood Plumbing,RP-0324,327.75,general_maintenance,operating,check,,,2025-03 common-area plumbing service call
+2025-03-26,TX0070,Alder Creek CPA,AC-0326,425.00,legal_accounting,operating,ach,,,2025-03 monthly bank reconciliation and bookkeeping
+2025-03-27,TX0071,Greenleaf Grounds,GL-MULCH-03,290.00,landscaping,operating,check,,,2025-03 seasonal shrub trimming and mulch
+2025-03-30,TX0072,greenleaf  grounds,gl-2025-0318,1450.00,landscaping,operating,ach,,,Spring drainage clearing and grading (re-submitted)
+2025-04-01,TX0073,Harborview Property Mgmt,HPM-2025-04,1800.00,management_fee,operating,ach,,,2025-04 contracted monthly property management fee
+2025-04-01,TX0074,Oakridge Owners Batch A,,-8400.00,hoa_dues,operating,ach,,,2025-04 monthly dues batch A (units 1-24)
+2025-04-02,TX0075,Cascade Irrigation,CI-501,1350.00,landscaping,operating,check,,PRJ-SPRINKLER,Zone 1 sprinkler valve bank
+2025-04-02,TX0076,Oakridge Owners Batch B,,-8400.00,hoa_dues,operating,ach,,,2025-04 monthly dues batch B (units 25-48)
+2025-04-03,TX0077,Oakridge Owners Batch C,,-4200.00,hoa_dues,operating,check,,,2025-04 monthly dues batch C (units 49-60)
+2025-04-04,TX0078,Beacon Community Insurance,BCI-2025-Q2,3400.00,insurance,operating,ach,BD-2025-02,,Q2 master property and liability insurance (board approved)
+2025-04-05,TX0079,Oakridge Reserve Transfer,TRF-04A,3000.00,internal_transfer,operating,transfer,,,2025-04 scheduled reserve contribution transfer out
+2025-04-05,TX0080,Oakridge Reserve Transfer,TRF-04B,-3000.00,internal_transfer,reserve,transfer,,,2025-04 scheduled reserve contribution transfer in
+2025-04-06,TX0081,Greenleaf Grounds,GL-2025-0401,1425.00,landscaping,operating,ach,,,2025-04 routine lawn and common-area maintenance
+2025-04-08,TX0082,Metro Electric Co,MEC-0408,638.45,utilities,operating,ach,,,2025-04 common-area and street lighting electric
+2025-04-09,TX0083,Valley Water District,VWD-0409,505.20,utilities,operating,ach,,,2025-04 irrigation and clubhouse water
+2025-04-10,TX0084,Summit Disposal,SD-2025-04,600.00,utilities,operating,ach,,,2025-04 contracted trash and recycling service
+2025-04-11,TX0085,Civic Fiber Internet,CFI-0411,115.00,utilities,operating,card,,,2025-04 clubhouse and gate internet service
+2025-04-12,TX0086,Cascade Irrigation,CI-502,1300.00,landscaping,operating,check,,PRJ-SPRINKLER,Zone 2 sprinkler valve bank
+2025-04-12,TX0087,Clearview Pool Service,CP-2025-04,475.00,general_maintenance,operating,check,,,2025-04 pool chemical balance and filter service
+2025-04-14,TX0088,SafeGate Systems,SG-0414,285.00,general_maintenance,operating,ach,,,2025-04 entry gate preventive inspection
+2025-04-15,TX0089,Evergreen Janitorial,EJ-0415,390.00,general_maintenance,operating,ach,,,2025-04 clubhouse cleaning service
+2025-04-16,TX0090,Oakridge Office Supply,OOS-0416,68.50,administrative,operating,card,,,"2025-04 postage, mailers, and board packets"
+2025-04-18,TX0091,Valley Pest Control,VPC-0418,210.00,general_maintenance,operating,ach,,,2025-04 perimeter pest treatment
+2025-04-19,TX0092,Apex Roofing & Gutters,ARG-2025-144,3200.00,general_maintenance,operating,check,,,Emergency gutter and fascia repair - building C
+2025-04-20,TX0093,QuickPrint Mailers,QPM-0420,140.00,administrative,operating,card,,,2025-04 homeowner assessment notices
+2025-04-21,TX0094,Metro Fire & Safety,MFS-0421,195.00,general_maintenance,operating,check,,,2025-04 clubhouse alarm monitoring
+2025-04-22,TX0095,Harborview Portal Fee,HPF-0422,149.00,administrative,operating,ach,,,2025-04 online homeowner portal hosting
+2025-04-24,TX0096,Meadowbrook Signage,MS-100,410.00,administrative,operating,check,,,Clubhouse directional sign set (reused vendor template ref)
+2025-04-24,TX0097,Redwood Plumbing,RP-0424,331.75,general_maintenance,operating,check,,,2025-04 common-area plumbing service call
+2025-04-26,TX0098,Alder Creek CPA,AC-0426,425.00,legal_accounting,operating,ach,,,2025-04 monthly bank reconciliation and bookkeeping
+2025-05-01,TX0099,Harborview Property Mgmt,HPM-2025-05,1800.00,management_fee,operating,ach,,,2025-05 contracted monthly property management fee
+2025-05-01,TX0100,Oakridge Owners Batch A,,-8400.00,hoa_dues,operating,ach,,,2025-05 monthly dues batch A (units 1-24)
+2025-05-02,TX0101,Oakridge Owners Batch B,,-8400.00,hoa_dues,operating,ach,,,2025-05 monthly dues batch B (units 25-48)
+2025-05-03,TX0102,Oakridge Owners Batch C,,-4200.00,hoa_dues,operating,check,,,2025-05 monthly dues batch C (units 49-60)
+2025-05-05,TX0103,Oakridge Reserve Transfer,TRF-05A,3000.00,internal_transfer,operating,transfer,,,2025-05 scheduled reserve contribution transfer out
+2025-05-05,TX0104,Oakridge Reserve Transfer,TRF-05B,-3000.00,internal_transfer,reserve,transfer,,,2025-05 scheduled reserve contribution transfer in
+2025-05-06,TX0105,Greenleaf Grounds,GL-2025-0501,1425.00,landscaping,operating,ach,,,2025-05 routine lawn and common-area maintenance
+2025-05-08,TX0106,Metro Electric Co,MEC-0508,645.45,utilities,operating,ach,,,2025-05 common-area and street lighting electric
+2025-05-09,TX0107,Valley Water District,VWD-0509,510.20,utilities,operating,ach,,,2025-05 irrigation and clubhouse water
+2025-05-10,TX0108,Summit Disposal,SD-2025-05,600.00,utilities,operating,ach,,,2025-05 contracted trash and recycling service
+2025-05-11,TX0109,Civic Fiber Internet,CFI-0511,115.00,utilities,operating,card,,,2025-05 clubhouse and gate internet service
+2025-05-11,TX0110,Ridgeway Electrical,RE-4401,1420.00,general_maintenance,operating,check,,PRJ-GATE-2025,Entry gate wiring upgrade - invoice 1 of 2
+2025-05-12,TX0111,Clearview Pool Service,CP-2025-05,475.00,general_maintenance,operating,check,,,2025-05 pool chemical balance and filter service
+2025-05-14,TX0112,SafeGate Systems,SG-0514,285.00,general_maintenance,operating,ach,,,2025-05 entry gate preventive inspection
+2025-05-15,TX0113,Evergreen Janitorial,EJ-0515,390.00,general_maintenance,operating,ach,,,2025-05 clubhouse cleaning service
+2025-05-15,TX0114,Ridgeway Electrical,RE-4402,1380.00,general_maintenance,operating,check,,PRJ-GATE-2025,Entry gate wiring upgrade - invoice 2 of 2
+2025-05-16,TX0115,Oakridge Office Supply,OOS-0516,69.50,administrative,operating,card,,,"2025-05 postage, mailers, and board packets"
+2025-05-18,TX0116,Valley Pest Control,VPC-0518,210.00,general_maintenance,operating,ach,,,2025-05 perimeter pest treatment
+2025-05-20,TX0117,QuickPrint Mailers,QPM-0520,143.00,administrative,operating,card,,,2025-05 homeowner assessment notices
+2025-05-21,TX0118,Metro Fire & Safety,MFS-0521,195.00,general_maintenance,operating,check,,,2025-05 clubhouse alarm monitoring
+2025-05-22,TX0119,Harborview Portal Fee,HPF-0522,149.00,administrative,operating,ach,,,2025-05 online homeowner portal hosting
+2025-05-22,TX0120,Summit Security Corp,SSC-2025-05,2499.99,general_maintenance,operating,ach,,,Clubhouse access control panel upgrade
+2025-05-24,TX0121,Redwood Plumbing,RP-0524,335.75,general_maintenance,operating,check,,,2025-05 common-area plumbing service call
+2025-05-26,TX0122,Alder Creek CPA,AC-0526,425.00,legal_accounting,operating,ach,,,2025-05 monthly bank reconciliation and bookkeeping
+2025-05-27,TX0123,Greenleaf Grounds,GL-MULCH-05,300.00,landscaping,operating,check,,,2025-05 seasonal shrub trimming and mulch
+2025-06-01,TX0124,Harborview Property Mgmt,HPM-2025-06,1800.00,management_fee,operating,ach,,,2025-06 contracted monthly property management fee
+2025-06-01,TX0125,Oakridge Owners Batch A,,-8400.00,hoa_dues,operating,ach,,,2025-06 monthly dues batch A (units 1-24)
+2025-06-02,TX0126,Oakridge Owners Batch B,,-8400.00,hoa_dues,operating,ach,,,2025-06 monthly dues batch B (units 25-48)
+2025-06-03,TX0127,Oakridge Owners Batch C,,-4200.00,hoa_dues,operating,check,,,2025-06 monthly dues batch C (units 49-60)
+2025-06-05,TX0128,Oakridge Reserve Transfer,TRF-06A,3000.00,internal_transfer,operating,transfer,,,2025-06 scheduled reserve contribution transfer out
+2025-06-05,TX0129,Oakridge Reserve Transfer,TRF-06B,-3000.00,internal_transfer,reserve,transfer,,,2025-06 scheduled reserve contribution transfer in
+2025-06-06,TX0130,Greenleaf Grounds,GL-2025-0601,1425.00,landscaping,operating,ach,,,2025-06 routine lawn and common-area maintenance
+2025-06-08,TX0131,Metro Electric Co,MEC-0608,652.45,utilities,operating,ach,,,2025-06 common-area and street lighting electric
+2025-06-09,TX0132,Valley Water District,VWD-0609,515.20,utilities,operating,ach,,,2025-06 irrigation and clubhouse water
+2025-06-10,TX0133,Summit Disposal,SD-2025-06,600.00,utilities,operating,ach,,,2025-06 contracted trash and recycling service
+2025-06-11,TX0134,Civic Fiber Internet,CFI-0611,115.00,utilities,operating,card,,,2025-06 clubhouse and gate internet service
+2025-06-12,TX0135,Clearview Pool Service,CP-2025-06,475.00,general_maintenance,operating,check,,,2025-06 pool chemical balance and filter service
+2025-06-14,TX0136,SafeGate Systems,SG-0614,285.00,general_maintenance,operating,ach,,,2025-06 entry gate preventive inspection
+2025-06-15,TX0137,Evergreen Janitorial,EJ-0615,390.00,general_maintenance,operating,ach,,,2025-06 clubhouse cleaning service
+2025-06-16,TX0138,Oakridge Office Supply,OOS-0616,70.50,administrative,operating,card,,,"2025-06 postage, mailers, and board packets"
+2025-06-18,TX0139,Civic Reserve Advisors,CRA-2025-01,2900.00,reserve_study,reserve,ach,BD-2025-06,,Triennial reserve funding study (board approved)
+2025-06-18,TX0140,Valley Pest Control,VPC-0618,210.00,general_maintenance,operating,ach,,,2025-06 perimeter pest treatment
+2025-06-20,TX0141,QuickPrint Mailers,QPM-0620,146.00,administrative,operating,card,,,2025-06 homeowner assessment notices
+2025-06-21,TX0142,Metro Fire & Safety,MFS-0621,195.00,general_maintenance,operating,check,,,2025-06 clubhouse alarm monitoring
+2025-06-22,TX0143,Harborview Portal Fee,HPF-0622,149.00,administrative,operating,ach,,,2025-06 online homeowner portal hosting
+2025-06-24,TX0144,Redwood Plumbing,RP-0624,339.75,general_maintenance,operating,check,,,2025-06 common-area plumbing service call
+2025-06-26,TX0145,Alder Creek CPA,AC-0626,425.00,legal_accounting,operating,ach,,,2025-06 monthly bank reconciliation and bookkeeping
+2025-06-27,TX0146,Greenleaf Grounds,GL-MULCH-06,305.00,landscaping,operating,check,,,2025-06 seasonal shrub trimming and mulch
+2025-07-01,TX0147,Harborview Property Mgmt,HPM-2025-07,1800.00,management_fee,operating,ach,,,2025-07 contracted monthly property management fee
+2025-07-01,TX0148,Oakridge Owners Batch A,,-8400.00,hoa_dues,operating,ach,,,2025-07 monthly dues batch A (units 1-24)
+2025-07-02,TX0149,Oakridge Owners Batch B,,-8400.00,hoa_dues,operating,ach,,,2025-07 monthly dues batch B (units 25-48)
+2025-07-03,TX0150,Oakridge Owners Batch C,,-4200.00,hoa_dues,operating,check,,,2025-07 monthly dues batch C (units 49-60)
+2025-07-04,TX0151,Beacon Community Insurance,BCI-2025-Q3,3400.00,insurance,operating,ach,BD-2025-03,,Q3 master property and liability insurance (board approved)
+2025-07-05,TX0152,Clearview Pool Service,CP-8841,925.00,general_maintenance,operating,check,,,Pool pump motor replacement
+2025-07-05,TX0153,Oakridge Reserve Transfer,TRF-07A,3000.00,internal_transfer,operating,transfer,,,2025-07 scheduled reserve contribution transfer out
+2025-07-05,TX0154,Oakridge Reserve Transfer,TRF-07B,-3000.00,internal_transfer,reserve,transfer,,,2025-07 scheduled reserve contribution transfer in
+2025-07-06,TX0155,Greenleaf Grounds,GL-2025-0701,1425.00,landscaping,operating,ach,,,2025-07 routine lawn and common-area maintenance
+2025-07-08,TX0156,Metro Electric Co,MEC-0708,659.45,utilities,operating,ach,,,2025-07 common-area and street lighting electric
+2025-07-09,TX0157,Valley Water District,VWD-0709,520.20,utilities,operating,ach,,,2025-07 irrigation and clubhouse water
+2025-07-10,TX0158,Summit Disposal,SD-2025-07,600.00,utilities,operating,ach,,,2025-07 contracted trash and recycling service
+2025-07-11,TX0159,Civic Fiber Internet,CFI-0711,115.00,utilities,operating,card,,,2025-07 clubhouse and gate internet service
+2025-07-12,TX0160,Clearview Pool Service,CP-2025-07,475.00,general_maintenance,operating,check,,,2025-07 pool chemical balance and filter service
+2025-07-14,TX0161,SafeGate Systems,SG-0714,285.00,general_maintenance,operating,ach,,,2025-07 entry gate preventive inspection
+2025-07-15,TX0162,Evergreen Janitorial,EJ-0715,390.00,general_maintenance,operating,ach,,,2025-07 clubhouse cleaning service
+2025-07-16,TX0163,Oakridge Office Supply,OOS-0716,71.50,administrative,operating,card,,,"2025-07 postage, mailers, and board packets"
+2025-07-18,TX0164,Valley Pest Control,VPC-0718,210.00,general_maintenance,operating,ach,,,2025-07 perimeter pest treatment
+2025-07-20,TX0165,QuickPrint Mailers,QPM-0720,149.00,administrative,operating,card,,,2025-07 homeowner assessment notices
+2025-07-21,TX0166,Metro Fire & Safety,MFS-0721,195.00,general_maintenance,operating,check,,,2025-07 clubhouse alarm monitoring
+2025-07-22,TX0167,Harborview Portal Fee,HPF-0722,149.00,administrative,operating,ach,,,2025-07 online homeowner portal hosting
+2025-07-24,TX0168,Clearview Pool Service,CP-8841,925.00,general_maintenance,operating,ach,,,Pool pump motor replacement
+2025-07-24,TX0169,Redwood Plumbing,RP-0724,343.75,general_maintenance,operating,check,,,2025-07 common-area plumbing service call
+2025-07-26,TX0170,Alder Creek CPA,AC-0726,425.00,legal_accounting,operating,ach,,,2025-07 monthly bank reconciliation and bookkeeping
+2025-08-01,TX0171,Harborview Property Mgmt,HPM-2025-08,1800.00,management_fee,operating,ach,,,2025-08 contracted monthly property management fee
+2025-08-01,TX0172,Oakridge Owners Batch A,,-8400.00,hoa_dues,operating,ach,,,2025-08 monthly dues batch A (units 1-24)
+2025-08-02,TX0173,Oakridge Owners Batch B,,-8400.00,hoa_dues,operating,ach,,,2025-08 monthly dues batch B (units 25-48)
+2025-08-03,TX0174,Metro Paving Co,MP-201,1500.00,capital_repair,reserve,check,BD-2025-07,PRJ-DRIVEWAY,Approved driveway patch phase 1
+2025-08-03,TX0175,Oakridge Owners Batch C,,-4200.00,hoa_dues,operating,check,,,2025-08 monthly dues batch C (units 49-60)
+2025-08-05,TX0176,Oakridge Reserve Transfer,TRF-08A,3000.00,internal_transfer,operating,transfer,,,2025-08 scheduled reserve contribution transfer out
+2025-08-05,TX0177,Oakridge Reserve Transfer,TRF-08B,-3000.00,internal_transfer,reserve,transfer,,,2025-08 scheduled reserve contribution transfer in
+2025-08-06,TX0178,Greenleaf Grounds,GL-2025-0801,1425.00,landscaping,operating,ach,,,2025-08 routine lawn and common-area maintenance
+2025-08-06,TX0179,Metro Paving Co,MP-202,1400.00,capital_repair,reserve,check,BD-2025-07,PRJ-DRIVEWAY,Approved driveway patch phase 2
+2025-08-08,TX0180,Metro Electric Co,MEC-0808,666.45,utilities,operating,ach,,,2025-08 common-area and street lighting electric
+2025-08-09,TX0181,Valley Water District,VWD-0809,525.20,utilities,operating,ach,,,2025-08 irrigation and clubhouse water
+2025-08-10,TX0182,Summit Disposal,SD-2025-08,600.00,utilities,operating,ach,,,2025-08 contracted trash and recycling service
+2025-08-11,TX0183,Civic Fiber Internet,CFI-0811,115.00,utilities,operating,card,,,2025-08 clubhouse and gate internet service
+2025-08-12,TX0184,Clearview Pool Service,CP-2025-08,475.00,general_maintenance,operating,check,,,2025-08 pool chemical balance and filter service
+2025-08-14,TX0185,Greenleaf Grounds,GL-RES-0814,1950.00,landscaping,reserve,ach,,,Routine summer turf fertilizing paid from reserve account
+2025-08-14,TX0186,SafeGate Systems,SG-0814,285.00,general_maintenance,operating,ach,,,2025-08 entry gate preventive inspection
+2025-08-15,TX0187,Evergreen Janitorial,EJ-0815,390.00,general_maintenance,operating,ach,,,2025-08 clubhouse cleaning service
+2025-08-16,TX0188,Oakridge Office Supply,OOS-0816,72.50,administrative,operating,card,,,"2025-08 postage, mailers, and board packets"
+2025-08-18,TX0189,Valley Pest Control,VPC-0818,210.00,general_maintenance,operating,ach,,,2025-08 perimeter pest treatment
+2025-08-20,TX0190,QuickPrint Mailers,QPM-0820,152.00,administrative,operating,card,,,2025-08 homeowner assessment notices
+2025-08-21,TX0191,Metro Fire & Safety,MFS-0821,195.00,general_maintenance,operating,check,,,2025-08 clubhouse alarm monitoring
+2025-08-22,TX0192,Harborview Portal Fee,HPF-0822,149.00,administrative,operating,ach,,,2025-08 online homeowner portal hosting
+2025-08-24,TX0193,Redwood Plumbing,RP-0824,347.75,general_maintenance,operating,check,,,2025-08 common-area plumbing service call
+2025-08-26,TX0194,Alder Creek CPA,AC-0826,425.00,legal_accounting,operating,ach,,,2025-08 monthly bank reconciliation and bookkeeping
+2025-08-27,TX0195,Greenleaf Grounds,GL-MULCH-08,315.00,landscaping,operating,check,,,2025-08 seasonal shrub trimming and mulch
+2025-09-01,TX0196,Harborview Property Mgmt,HPM-2025-09,1800.00,management_fee,operating,ach,,,2025-09 contracted monthly property management fee
+2025-09-01,TX0197,Oakridge Owners Batch A,,-8400.00,hoa_dues,operating,ach,,,2025-09 monthly dues batch A (units 1-24)
+2025-09-02,TX0198,Oakridge Owners Batch B,,-8400.00,hoa_dues,operating,ach,,,2025-09 monthly dues batch B (units 25-48)
+2025-09-03,TX0199,Oakridge Owners Batch C,,-4200.00,hoa_dues,operating,check,,,2025-09 monthly dues batch C (units 49-60)
+2025-09-04,TX0200,Brightside Handyman LLC,BH-101,600.00,general_maintenance,operating,check,,,Misc clubhouse handyman work
+2025-09-05,TX0201,Oakridge Reserve Transfer,TRF-09A,3000.00,internal_transfer,operating,transfer,,,2025-09 scheduled reserve contribution transfer out
+2025-09-05,TX0202,Oakridge Reserve Transfer,TRF-09B,-3000.00,internal_transfer,reserve,transfer,,,2025-09 scheduled reserve contribution transfer in
+2025-09-06,TX0203,Greenleaf Grounds,GL-2025-0901,1425.00,landscaping,operating,ach,,,2025-09 routine lawn and common-area maintenance
+2025-09-08,TX0204,Metro Electric Co,MEC-0908,673.45,utilities,operating,ach,,,2025-09 common-area and street lighting electric
+2025-09-09,TX0205,Valley Water District,VWD-0909,530.20,utilities,operating,ach,,,2025-09 irrigation and clubhouse water
+2025-09-10,TX0206,Summit Disposal,SD-2025-09,600.00,utilities,operating,ach,,,2025-09 contracted trash and recycling service
+2025-09-11,TX0207,Civic Fiber Internet,CFI-0911,115.00,utilities,operating,card,,,2025-09 clubhouse and gate internet service
+2025-09-12,TX0208,Clearview Pool Service,CP-2025-09,475.00,general_maintenance,operating,check,,,2025-09 pool chemical balance and filter service
+2025-09-14,TX0209,Brightside Handyman LLC,BH-102,600.00,general_maintenance,operating,check,,,Misc common area repair
+2025-09-14,TX0210,SafeGate Systems,SG-0914,285.00,general_maintenance,operating,ach,,,2025-09 entry gate preventive inspection
+2025-09-15,TX0211,Evergreen Janitorial,EJ-0915,390.00,general_maintenance,operating,ach,,,2025-09 clubhouse cleaning service
+2025-09-16,TX0212,Oakridge Office Supply,OOS-0916,73.50,administrative,operating,card,,,"2025-09 postage, mailers, and board packets"
+2025-09-18,TX0213,Valley Pest Control,VPC-0918,210.00,general_maintenance,operating,ach,,,2025-09 perimeter pest treatment
+2025-09-20,TX0214,QuickPrint Mailers,QPM-0920,155.00,administrative,operating,card,,,2025-09 homeowner assessment notices
+2025-09-21,TX0215,Metro Fire & Safety,MFS-0921,195.00,general_maintenance,operating,check,,,2025-09 clubhouse alarm monitoring
+2025-09-22,TX0216,Harborview Portal Fee,HPF-0922,149.00,administrative,operating,ach,,,2025-09 online homeowner portal hosting
+2025-09-24,TX0217,Redwood Plumbing,RP-0924,351.75,general_maintenance,operating,check,,,2025-09 common-area plumbing service call
+2025-09-25,TX0218,Brightside Handyman LLC,BH-103,600.00,general_maintenance,operating,check,,,Misc gate and fence maintenance
+2025-09-26,TX0219,Alder Creek CPA,AC-0926,425.00,legal_accounting,operating,ach,,,2025-09 monthly bank reconciliation and bookkeeping
+2025-09-27,TX0220,Greenleaf Grounds,GL-MULCH-09,320.00,landscaping,operating,check,,,2025-09 seasonal shrub trimming and mulch
+2025-10-01,TX0221,Harborview Property Mgmt,HPM-2025-10,2450.00,management_fee,operating,ach,,,2025-10 property management fee + unitemized admin surcharge
+2025-10-01,TX0222,Oakridge Owners Batch A,,-8400.00,hoa_dues,operating,ach,,,2025-10 monthly dues batch A (units 1-24)
+2025-10-02,TX0223,Oakridge Owners Batch B,,-8400.00,hoa_dues,operating,ach,,,2025-10 monthly dues batch B (units 25-48)
+2025-10-03,TX0224,Oakridge Owners Batch C,,-4200.00,hoa_dues,operating,check,,,2025-10 monthly dues batch C (units 49-60)
+2025-10-04,TX0225,Beacon Community Insurance,BCI-2025-Q4,3400.00,insurance,operating,ach,BD-2025-04,,Q4 master property and liability insurance (board approved)
+2025-10-05,TX0226,Oakridge Reserve Transfer,TRF-10A,3000.00,internal_transfer,operating,transfer,,,2025-10 scheduled reserve contribution transfer out
+2025-10-05,TX0227,Oakridge Reserve Transfer,TRF-10B,-3000.00,internal_transfer,reserve,transfer,,,2025-10 scheduled reserve contribution transfer in
+2025-10-06,TX0228,Greenleaf Grounds,GL-2025-1001,1425.00,landscaping,operating,ach,,,2025-10 routine lawn and common-area maintenance
+2025-10-08,TX0229,Metro Electric Co,MEC-1008,680.45,utilities,operating,ach,,,2025-10 common-area and street lighting electric
+2025-10-09,TX0230,Valley Water District,VWD-1009,535.20,utilities,operating,ach,,,2025-10 irrigation and clubhouse water
+2025-10-10,TX0231,Summit Disposal,SD-2025-10,600.00,utilities,operating,ach,,,2025-10 contracted trash and recycling service
+2025-10-11,TX0232,Civic Fiber Internet,CFI-1011,115.00,utilities,operating,card,,,2025-10 clubhouse and gate internet service
+2025-10-12,TX0233,Clearview Pool Service,CP-2025-10,475.00,general_maintenance,operating,check,,,2025-10 pool chemical balance and filter service
+2025-10-14,TX0234,Clearview Pool Service,CP-HEATER-01,4850.00,capital_replacement,reserve,check,BD-2025-08,PRJ-POOL-HEATER,Board-approved pool heater replacement
+2025-10-14,TX0235,SafeGate Systems,SG-1014,285.00,general_maintenance,operating,ach,,,2025-10 entry gate preventive inspection
+2025-10-15,TX0236,Evergreen Janitorial,EJ-1015,390.00,general_maintenance,operating,ach,,,2025-10 clubhouse cleaning service
+2025-10-16,TX0237,Oakridge Office Supply,OOS-1016,74.50,administrative,operating,card,,,"2025-10 postage, mailers, and board packets"
+2025-10-18,TX0238,Valley Pest Control,VPC-1018,210.00,general_maintenance,operating,ach,,,2025-10 perimeter pest treatment
+2025-10-20,TX0239,QuickPrint Mailers,QPM-1020,158.00,administrative,operating,card,,,2025-10 homeowner assessment notices
+2025-10-21,TX0240,Metro Fire & Safety,MFS-1021,195.00,general_maintenance,operating,check,,,2025-10 clubhouse alarm monitoring
+2025-10-22,TX0241,Harborview Portal Fee,HPF-1022,149.00,administrative,operating,ach,,,2025-10 online homeowner portal hosting
+2025-10-24,TX0242,Redwood Plumbing,RP-1024,355.75,general_maintenance,operating,check,,,2025-10 common-area plumbing service call
+2025-10-26,TX0243,Alder Creek CPA,AC-1026,425.00,legal_accounting,operating,ach,,,2025-10 monthly bank reconciliation and bookkeeping
+2025-11-01,TX0244,Harborview Property Mgmt,HPM-2025-11,1800.00,management_fee,operating,ach,,,2025-11 contracted monthly property management fee
+2025-11-01,TX0245,Oakridge Owners Batch A,,-8400.00,hoa_dues,operating,ach,,,2025-11 monthly dues batch A (units 1-24)
+2025-11-02,TX0246,Oakridge Owners Batch B,,-8400.00,hoa_dues,operating,ach,,,2025-11 monthly dues batch B (units 25-48)
+2025-11-03,TX0247,Oakridge Owners Batch C,,-4200.00,hoa_dues,operating,check,,,2025-11 monthly dues batch C (units 49-60)
+2025-11-05,TX0248,Oakridge Reserve Transfer,TRF-11A,3000.00,internal_transfer,operating,transfer,,,2025-11 scheduled reserve contribution transfer out
+2025-11-05,TX0249,Oakridge Reserve Transfer,TRF-11B,-3000.00,internal_transfer,reserve,transfer,,,2025-11 scheduled reserve contribution transfer in
+2025-11-06,TX0250,Greenleaf Grounds,GL-2025-1101,1425.00,landscaping,operating,ach,,,2025-11 routine lawn and common-area maintenance
+2025-11-08,TX0251,Metro Electric Co,MEC-1108,687.45,utilities,operating,ach,,,2025-11 common-area and street lighting electric
+2025-11-09,TX0252,Valley Water District,VWD-1109,540.20,utilities,operating,ach,,,2025-11 irrigation and clubhouse water
+2025-11-10,TX0253,Summit Disposal,SD-2025-11,600.00,utilities,operating,ach,,,2025-11 contracted trash and recycling service
+2025-11-11,TX0254,Civic Fiber Internet,CFI-1111,115.00,utilities,operating,card,,,2025-11 clubhouse and gate internet service
+2025-11-12,TX0255,Clearview Pool Service,CP-2025-11,475.00,general_maintenance,operating,check,,,2025-11 pool chemical balance and filter service
+2025-11-12,TX0256,Northstar Legal LLP,NSL-2025-88,2850.00,legal_accounting,operating,ach,,,Covenant amendment drafting and outside counsel
+2025-11-14,TX0257,SafeGate Systems,SG-1114,285.00,general_maintenance,operating,ach,,,2025-11 entry gate preventive inspection
+2025-11-15,TX0258,Evergreen Janitorial,EJ-1115,390.00,general_maintenance,operating,ach,,,2025-11 clubhouse cleaning service
+2025-11-16,TX0259,Oakridge Office Supply,OOS-1116,75.50,administrative,operating,card,,,"2025-11 postage, mailers, and board packets"
+2025-11-18,TX0260,Valley Pest Control,VPC-1118,210.00,general_maintenance,operating,ach,,,2025-11 perimeter pest treatment
+2025-11-20,TX0261,QuickPrint Mailers,QPM-1120,161.00,administrative,operating,card,,,2025-11 homeowner assessment notices
+2025-11-21,TX0262,Metro Fire & Safety,MFS-1121,195.00,general_maintenance,operating,check,,,2025-11 clubhouse alarm monitoring
+2025-11-22,TX0263,Harborview Portal Fee,HPF-1122,149.00,administrative,operating,ach,,,2025-11 online homeowner portal hosting
+2025-11-24,TX0264,Redwood Plumbing,RP-1124,359.75,general_maintenance,operating,check,,,2025-11 common-area plumbing service call
+2025-11-26,TX0265,Alder Creek CPA,AC-1126,425.00,legal_accounting,operating,ach,,,2025-11 monthly bank reconciliation and bookkeeping
+2025-11-27,TX0266,Greenleaf Grounds,GL-MULCH-11,330.00,landscaping,operating,check,,,2025-11 seasonal shrub trimming and mulch
+2025-12-01,TX0267,Harborview Property Mgmt,HPM-2025-12,1800.00,management_fee,operating,ach,,,2025-12 contracted monthly property management fee
+2025-12-01,TX0268,Oakridge Owners Batch A,,-8400.00,hoa_dues,operating,ach,,,2025-12 monthly dues batch A (units 1-24)
+2025-12-02,TX0269,Oakridge Owners Batch B,,-8400.00,hoa_dues,operating,ach,,,2025-12 monthly dues batch B (units 25-48)
+2025-12-03,TX0270,Oakridge Owners Batch C,,-4200.00,hoa_dues,operating,check,,,2025-12 monthly dues batch C (units 49-60)
+2025-12-05,TX0271,Oakridge Reserve Transfer,TRF-12A,3000.00,internal_transfer,operating,transfer,,,2025-12 scheduled reserve contribution transfer out
+2025-12-05,TX0272,Oakridge Reserve Transfer,TRF-12B,-3000.00,internal_transfer,reserve,transfer,,,2025-12 scheduled reserve contribution transfer in
+2025-12-06,TX0273,Greenleaf Grounds,GL-2025-1201,1425.00,landscaping,operating,ach,,,2025-12 routine lawn and common-area maintenance
+2025-12-08,TX0274,Metro Electric Co,MEC-1208,694.45,utilities,operating,ach,,,2025-12 common-area and street lighting electric
+2025-12-09,TX0275,Valley Water District,VWD-1209,545.20,utilities,operating,ach,,,2025-12 irrigation and clubhouse water
+2025-12-10,TX0276,Summit Disposal,SD-2025-12,600.00,utilities,operating,ach,,,2025-12 contracted trash and recycling service
+2025-12-11,TX0277,Civic Fiber Internet,CFI-1211,115.00,utilities,operating,card,,,2025-12 clubhouse and gate internet service
+2025-12-12,TX0278,Clearview Pool Service,CP-2025-12,475.00,general_maintenance,operating,check,,,2025-12 pool chemical balance and filter service
+2025-12-14,TX0279,SafeGate Systems,SG-1214,285.00,general_maintenance,operating,ach,,,2025-12 entry gate preventive inspection
+2025-12-15,TX0280,Evergreen Janitorial,EJ-1215,390.00,general_maintenance,operating,ach,,,2025-12 clubhouse cleaning service
+2025-12-16,TX0281,Oakridge Office Supply,OOS-1216,76.50,administrative,operating,card,,,"2025-12 postage, mailers, and board packets"
+2025-12-18,TX0282,Valley Pest Control,VPC-1218,210.00,general_maintenance,operating,ach,,,2025-12 perimeter pest treatment
+2025-12-20,TX0283,QuickPrint Mailers,QPM-1220,164.00,administrative,operating,card,,,2025-12 homeowner assessment notices
+2025-12-21,TX0284,Metro Fire & Safety,MFS-1221,195.00,general_maintenance,operating,check,,,2025-12 clubhouse alarm monitoring
+2025-12-22,TX0285,Harborview Portal Fee,HPF-1222,149.00,administrative,operating,ach,,,2025-12 online homeowner portal hosting
+2025-12-24,TX0286,Redwood Plumbing,RP-1224,363.75,general_maintenance,operating,check,,,2025-12 common-area plumbing service call
+2025-12-26,TX0287,Alder Creek CPA,AC-1226,425.00,legal_accounting,operating,ach,,,2025-12 monthly bank reconciliation and bookkeeping
+2025-12-27,TX0288,Greenleaf Grounds,GL-MULCH-12,335.00,landscaping,operating,check,,,2025-12 seasonal shrub trimming and mulch

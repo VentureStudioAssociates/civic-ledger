@@ -1,0 +1,205 @@
+"""Command-line interface for Civic Ledger."""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+import sys
+
+from civic_ledger import __version__
+from civic_ledger.adapters import AdapterError, SUPPORTED_PROFILES, normalize_export
+from civic_ledger.config import ConfigError, load_policy
+from civic_ledger.explain import (
+    PrivacyBoundaryError,
+    generate_board_prompt,
+    load_validated_findings,
+)
+from civic_ledger.ledger import LedgerValidationError, load_ledger
+from civic_ledger.report import build_findings_payload, render_json, render_markdown
+from civic_ledger.rules import run_audit
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_POLICY_PATH = REPO_ROOT / "rules" / "default.toml"
+DEMO_LEDGER_PATH = REPO_ROOT / "examples" / "oakridge-hoa" / "ledger.csv"
+
+
+def _cmd_validate(args: argparse.Namespace) -> int:
+    policy = load_policy(Path(args.config))
+    ledger = load_ledger(Path(args.ledger), policy)
+    operating = sum(1 for t in ledger.transactions if t.fund == "operating")
+    reserve = sum(1 for t in ledger.transactions if t.fund == "reserve")
+    print(
+        f"VALID: {len(ledger.transactions)} rows checked "
+        f"(operating: {operating}, reserve: {reserve}) | sha256={ledger.ledger_sha256[:12]}"
+    )
+    return 0
+
+
+def _cmd_normalize(args: argparse.Namespace) -> int:
+    count = normalize_export(Path(args.input), Path(args.out), args.profile)
+    print(f"NORMALIZED ({args.profile}): wrote {count} canonical rows to {args.out}")
+    return 0
+
+
+def _run_audit_pipeline(
+    ledger_path: Path,
+    config_path: Path,
+    out_dir: Path,
+    fmt: str,
+    fail_on_findings: bool,
+) -> int:
+    policy = load_policy(config_path)
+    ledger = load_ledger(ledger_path, policy)
+    result = run_audit(ledger, policy)
+    payload = build_findings_payload(ledger, policy, result)
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
+
+    if fmt in ("json", "both"):
+        json_path = out_dir / "audit_findings.json"
+        json_path.write_text(render_json(payload), encoding="utf-8")
+        written.append(json_path)
+
+    if fmt in ("markdown", "both"):
+        md_path = out_dir / "audit_report.md"
+        md_path.write_text(render_markdown(payload), encoding="utf-8")
+        written.append(md_path)
+
+    print(
+        f"Civic Ledger v{__version__} | Policy: {policy.name} | "
+        f"Rows: {len(ledger.transactions)} | Rules: {len(result.rules_evaluated)} | "
+        f"Findings: {len(result.findings)} | Skipped: {len(result.skipped_checks)}"
+    )
+    for finding in result.findings:
+        rows = ", ".join(str(ev.row) for ev in finding.evidence if ev.role == "flagged")
+        print(f"  - [{finding.rule_id}] {finding.finding_id} (CSV line {rows})")
+    for path in written:
+        print(f"Wrote: {path}")
+
+    if fail_on_findings and result.findings:
+        return 1
+    return 0
+
+
+def _cmd_audit(args: argparse.Namespace) -> int:
+    return _run_audit_pipeline(
+        ledger_path=Path(args.ledger),
+        config_path=Path(args.config),
+        out_dir=Path(args.out),
+        fmt=args.format,
+        fail_on_findings=args.fail_on_findings,
+    )
+
+
+def _cmd_demo(args: argparse.Namespace) -> int:
+    return _run_audit_pipeline(
+        ledger_path=DEMO_LEDGER_PATH,
+        config_path=DEFAULT_POLICY_PATH,
+        out_dir=Path(args.out),
+        fmt="both",
+        fail_on_findings=False,
+    )
+
+
+def _cmd_explain(args: argparse.Namespace) -> int:
+    payload = load_validated_findings(Path(args.findings))
+    prompt = generate_board_prompt(payload)
+    if args.out:
+        out_path = Path(args.out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(prompt, encoding="utf-8")
+        print(
+            f"Wrote findings-only board prompt ({len(payload['findings'])} findings) to {out_path}"
+        )
+    else:
+        sys.stdout.write(prompt)
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="civic-ledger",
+        description="Local-first financial self-auditing for small organizations.",
+    )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_demo = sub.add_parser("demo", help="Run the complete offline Oakridge HOA demonstration.")
+    p_demo.add_argument(
+        "--out",
+        default="audit-output",
+        help="Output directory for JSON and Markdown reports (default: audit-output).",
+    )
+    p_demo.set_defaults(func=_cmd_demo)
+
+    p_val = sub.add_parser("validate", help="Validate a canonical ledger CSV against a policy.")
+    p_val.add_argument("ledger", help="Path to canonical ledger CSV.")
+    p_val.add_argument(
+        "--config",
+        default=str(DEFAULT_POLICY_PATH),
+        help="Path to TOML policy file (default: rules/default.toml).",
+    )
+    p_val.set_defaults(func=_cmd_validate)
+
+    p_norm = sub.add_parser(
+        "normalize",
+        help="Normalize a QuickBooks Online or AppFolio HOA CSV export to canonical schema.",
+    )
+    p_norm.add_argument("input", help="Path to source accounting export CSV.")
+    p_norm.add_argument(
+        "--profile",
+        required=True,
+        choices=sorted(SUPPORTED_PROFILES),
+        help="Accounting export profile.",
+    )
+    p_norm.add_argument("--out", required=True, help="Output path for canonical ledger CSV.")
+    p_norm.set_defaults(func=_cmd_normalize)
+
+    p_audit = sub.add_parser("audit", help="Run deterministic self-audit rules on a ledger CSV.")
+    p_audit.add_argument("ledger", help="Path to canonical ledger CSV.")
+    p_audit.add_argument(
+        "--config",
+        default=str(DEFAULT_POLICY_PATH),
+        help="Path to TOML policy file (default: rules/default.toml).",
+    )
+    p_audit.add_argument(
+        "--out",
+        default="audit-output",
+        help="Output directory for reports (default: audit-output).",
+    )
+    p_audit.add_argument(
+        "--format",
+        choices=("json", "markdown", "both"),
+        default="both",
+        help="Output format (default: both).",
+    )
+    p_audit.add_argument(
+        "--fail-on-findings",
+        action="store_true",
+        help="Exit with status 1 if any findings are flagged.",
+    )
+    p_audit.set_defaults(func=_cmd_audit)
+
+    p_exp = sub.add_parser(
+        "explain",
+        help="Generate a findings-only board-briefing prompt for Ollama or any local/BYO LLM.",
+    )
+    p_exp.add_argument("findings", help="Path to validated audit_findings.json.")
+    p_exp.add_argument(
+        "--out",
+        help="Optional output path for prompt text (prints to stdout if omitted).",
+    )
+    p_exp.set_defaults(func=_cmd_explain)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return args.func(args)
+    except (ConfigError, LedgerValidationError, AdapterError, PrivacyBoundaryError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2

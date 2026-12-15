@@ -1,0 +1,73 @@
+# Civic Ledger default audit policy (illustrative HOA configuration)
+# Licensed under CC BY 4.0 (see LICENSE-DOCS).
+# Boards can adjust thresholds and vocabularies here without editing Python code.
+
+[policy]
+name = "oakridge-hoa-default"
+version = "0.1"
+currency = "USD"
+categories = [
+  "administrative",
+  "capital_repair",
+  "capital_replacement",
+  "general_maintenance",
+  "hoa_dues",
+  "insurance",
+  "internal_transfer",
+  "landscaping",
+  "legal_accounting",
+  "management_fee",
+  "reserve_study",
+  "utilities",
+]
+
+[approval]
+# Board approval threshold in integer cents ($2,500.00).
+# Shared by MISSING_APPROVAL and SPLIT_THRESHOLD.
+threshold_cents = 250000
+exempt_categories = ["internal_transfer"]
+
+[duplicate]
+# Rolling calendar-day window for identical vendor + invoice + amount.
+window_days = 90
+
+[split]
+# Rolling calendar-day window for unapproved sub-threshold payments summing >= threshold.
+window_days = 7
+# Prefer grouping by explicit project_id; optionally fall back to (vendor, category)
+# when project_id is blank on unapproved expenses.
+fallback_to_category = true
+fallback_exclude_categories = [
+  "internal_transfer",
+  "insurance",
+  "management_fee",
+  "utilities",
+]
+
+[reserve]
+# Categories permitted for positive disbursements from the reserve fund.
+allowed_categories = [
+  "capital_repair",
+  "capital_replacement",
+  "reserve_study",
+]
+
+[fee_spike]
+# Category monitored for month-over-month fee spikes.
+category = "management_fee"
+baseline_months = 3
+increase_percent = 25
+minimum_increase_cents = 10000
+
+[round_repeat]
+# Rolling calendar-day window for recurring unapproved round-dollar disbursements.
+window_days = 30
+minimum_count = 3
+minimum_cents = 50000
+multiple_cents = 10000
+exclude_categories = [
+  "insurance",
+  "internal_transfer",
+  "management_fee",
+  "utilities",
+]

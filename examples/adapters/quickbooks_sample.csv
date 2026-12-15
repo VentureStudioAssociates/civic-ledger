@@ -1,0 +1,8 @@
+Date,Transaction Type,Num,Name,Memo/Description,Account,Amount,Class
+01/01/2025,Deposit,,Oakridge Owners Batch A,January monthly dues batch,4010 HOA Dues,8400.00,Operating
+01/04/2025,ACH,BCI-2025-Q1,Beacon Community Insurance,Q1 master insurance BD-2025-01,6200 Insurance,-3400.00,Operating
+03/18/2025,Check,GL-2025-0318,Greenleaf Grounds,Spring drainage clearing,6100 Landscaping,-1450.00,Operating
+03/30/2025,ACH,GL-2025-0318,Greenleaf Grounds,Spring drainage clearing re-submitted,6100 Landscaping,-1450.00,Operating
+04/19/2025,Check,ARG-2025-144,Apex Roofing & Gutters,Emergency gutter repair building C,6300 General Maintenance,-3200.00,Operating
+05/11/2025,Check,RE-4401,Ridgeway Electrical,Entry gate wiring PRJ-GATE-2025 part 1,6300 General Maintenance,-1420.00,Operating
+05/15/2025,Check,RE-4402,Ridgeway Electrical,Entry gate wiring PRJ-GATE-2025 part 2,6300 General Maintenance,-1380.00,Operating
