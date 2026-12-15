@@ -16,7 +16,7 @@ Civic Ledger is a lightweight, zero-dependency Python CLI that helps volunteer t
 Requires Python 3.11+. No third-party packages, API keys, or internet access required.
 
 ```bash
-git clone https://github.com/<owner>/civic-ledger.git
+git clone https://github.com/VentureStudioAssociates/civic-ledger.git
 cd civic-ledger
 python3 -m civic_ledger demo
 ```
