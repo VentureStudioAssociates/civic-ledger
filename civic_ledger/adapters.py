@@ -160,14 +160,16 @@ def normalize_export(input_path: Path, output_path: Path, profile: str) -> int:
             fund_hint = col(row, "Class", "Fund", "Account")
             raw_amt = _parse_money(col(row, "Amount"), row_no)
             tx_low = tx_type.casefold()
-            is_receipt_type = (
+            is_expense_type = any(
+                tok in tx_low
+                for tok in ("check", "bill", "expense", "ach", "card", "withdrawal", "e-payment", "epayment")
+            )
+            is_receipt_type = (not is_expense_type) and (
                 "deposit" in tx_low
                 or "sales receipt" in tx_low
                 or "receive payment" in tx_low
-                or ("payment" in tx_low and "bill payment" not in tx_low and "e-payment" not in tx_low)
-            )
-            is_expense_type = any(
-                tok in tx_low for tok in ("check", "bill", "expense", "ach", "card", "withdrawal")
+                or tx_low == "payment"
+                or "customer payment" in tx_low
             )
             # Normalize so positive = expense/disbursement and negative = receipt/inflow.
             if is_receipt_type or (

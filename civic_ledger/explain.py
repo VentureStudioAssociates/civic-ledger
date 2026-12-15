@@ -53,37 +53,61 @@ ALLOWED_EVIDENCE_KEYS: frozenset[str] = frozenset(
 
 ALLOWED_SKIPPED_KEYS: frozenset[str] = frozenset({"rule_id", "scope", "reason"})
 
-ALLOWED_CALCULATION_KEYS: dict[str, frozenset[str]] = {
-    "DUP_INVOICE": frozenset({"count", "amount_cents", "span_days", "window_days"}),
-    "SPLIT_THRESHOLD": frozenset(
-        {"count", "total_cents", "threshold_cents", "span_days", "window_days", "grouping_basis"}
-    ),
-    "RESERVE_DRIFT": frozenset({"amount_cents", "observed_category", "allowed_categories"}),
-    "FEE_SPIKE": frozenset(
-        {
-            "observed_cents",
-            "baseline_median_cents",
-            "increase_cents",
-            "increase_percent_observed",
-            "threshold_percent",
-            "minimum_increase_cents",
-            "baseline_months",
-        }
-    ),
-    "MISSING_APPROVAL": frozenset({"observed_cents", "threshold_cents"}),
-    "ROUND_NUMBER_REPEAT": frozenset(
-        {"count", "amount_cents", "total_cents", "span_days", "window_days", "minimum_count"}
-    ),
+ALLOWED_CALCULATION_SCHEMAS: dict[str, dict[str, str]] = {
+    "DUP_INVOICE": {
+        "count": "int",
+        "amount_cents": "int",
+        "span_days": "int",
+        "window_days": "int",
+    },
+    "SPLIT_THRESHOLD": {
+        "count": "int",
+        "total_cents": "int",
+        "threshold_cents": "int",
+        "span_days": "int",
+        "window_days": "int",
+        "grouping_basis": "str",
+    },
+    "RESERVE_DRIFT": {
+        "amount_cents": "int",
+        "observed_category": "str",
+        "allowed_categories": "list_str",
+    },
+    "FEE_SPIKE": {
+        "observed_cents": "int",
+        "baseline_median_cents": "int",
+        "increase_cents": "int",
+        "increase_percent_observed": "number",
+        "threshold_percent": "int",
+        "minimum_increase_cents": "int",
+        "baseline_months": "int",
+    },
+    "MISSING_APPROVAL": {
+        "observed_cents": "int",
+        "threshold_cents": "int",
+    },
+    "ROUND_NUMBER_REPEAT": {
+        "count": "int",
+        "amount_cents": "int",
+        "total_cents": "int",
+        "span_days": "int",
+        "window_days": "int",
+        "minimum_count": "int",
+    },
 }
 
 
-def _is_safe_calc_value(value: object) -> bool:
+def _matches_type(value: object, expected: str) -> bool:
     if isinstance(value, bool):
         return False
-    if isinstance(value, (int, float, str)):
-        return True
-    if isinstance(value, list) and all(isinstance(item, str) for item in value):
-        return True
+    if expected == "int":
+        return isinstance(value, int)
+    if expected == "number":
+        return isinstance(value, (int, float))
+    if expected == "str":
+        return isinstance(value, str)
+    if expected == "list_str":
+        return isinstance(value, list) and all(isinstance(item, str) for item in value)
     return False
 
 
@@ -134,16 +158,17 @@ def validate_findings_payload(payload: object) -> dict:
         calc = finding["calculation"]
         if not isinstance(calc, dict):
             raise PrivacyBoundaryError(f"Finding #{idx} calculation must be a JSON object")
-        allowed_calc = ALLOWED_CALCULATION_KEYS[finding["rule_id"]]
-        calc_extra = sorted(set(calc.keys()) - allowed_calc)
+        calc_schema = ALLOWED_CALCULATION_SCHEMAS[finding["rule_id"]]
+        calc_extra = sorted(set(calc.keys()) - set(calc_schema.keys()))
         if calc_extra:
             raise PrivacyBoundaryError(
                 f"Finding #{idx} calculation has unexpected fields (privacy boundary): {calc_extra}"
             )
         for c_key, c_val in calc.items():
-            if not _is_safe_calc_value(c_val):
+            expected_type = calc_schema[c_key]
+            if not _matches_type(c_val, expected_type):
                 raise PrivacyBoundaryError(
-                    f"Finding #{idx} calculation.{c_key} has unsupported value type"
+                    f"Finding #{idx} calculation.{c_key} must be {expected_type}"
                 )
 
         evidence = finding["evidence"]

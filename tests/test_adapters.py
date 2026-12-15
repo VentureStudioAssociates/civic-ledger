@@ -49,6 +49,20 @@ def test_quickbooks_payment_special_assessment_is_receipt(tmp_path: Path) -> Non
     assert run_audit(ledger, DEFAULT_POLICY).findings == ()
 
 
+def test_quickbooks_ach_payment_is_outgoing_expense(tmp_path: Path) -> None:
+    src = tmp_path / "qb_ach.csv"
+    src.write_text(
+        "Date,Transaction Type,Num,Name,Memo/Description,Account,Amount,Class\n"
+        "06/10/2025,ACH Payment,INV-77,Apex Roofing,Unapproved roof patch,6300 General Maintenance,-3000.00,Operating\n",
+        encoding="utf-8",
+    )
+    out = tmp_path / "qb_ach_out.csv"
+    normalize_export(src, out, profile="quickbooks")
+    ledger = load_ledger(out, DEFAULT_POLICY)
+    assert ledger.transactions[0].amount_cents == 300000
+    assert [f.rule_id for f in run_audit(ledger, DEFAULT_POLICY).findings] == ["MISSING_APPROVAL"]
+
+
 def test_appfolio_account_priority_over_memo_keywords(tmp_path: Path) -> None:
     src = tmp_path / "af_cap.csv"
     src.write_text(

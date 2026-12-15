@@ -72,3 +72,12 @@ def test_explain_rejects_unexpected_fields(tmp_path: Path) -> None:
     tampered_calc["findings"][0]["calculation"]["raw_ledger_rows"] = ["sensitive"]
     with pytest.raises(PrivacyBoundaryError, match="calculation has unexpected fields"):
         generate_board_prompt(tampered_calc)
+
+    # Injecting wrong type into an allowed numeric calculation field must be rejected
+    tampered_type = json.loads((out_dir / "audit_findings.json").read_text(encoding="utf-8"))
+    missing_approval = next(
+        f for f in tampered_type["findings"] if f["rule_id"] == "MISSING_APPROVAL"
+    )
+    missing_approval["calculation"]["observed_cents"] = ["RAW_ROW"]
+    with pytest.raises(PrivacyBoundaryError, match="observed_cents must be int"):
+        generate_board_prompt(tampered_type)
