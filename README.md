@@ -2,12 +2,13 @@
 
 **Local-first financial self-auditing for the organizations we run together.**
 
-Civic Ledger is a lightweight, zero-dependency Python CLI that helps volunteer treasurers and boards of small organizations—HOAs, housing co-ops, and small nonprofits—run transparent, reproducible internal financial reviews completely offline at **$0 cost**.
+Civic Ledger is a zero-dependency Python CLI and offline board-review toolkit that helps volunteer treasurers and boards of small organizations—HOAs, housing co-ops, and 501(c)(3) nonprofits—independently verify both **what their accounting software exported** and **whether internal financial controls held**, completely offline at **$0 cost**.
 
 - **Zero AI math:** All six audit checks run in deterministic Python using exact integer-cent arithmetic (`Decimal`) and configurable TOML policies.
-- **Evidence you can inspect:** Every finding cites exact CSV line numbers, transaction IDs, dollar calculations, and SHA-256 hashes of the input ledger and policy file.
-- **Privacy by construction:** Default audits make zero network calls. The optional AI bridge (`civic-ledger explain`) accepts *only* validated findings JSON—never raw ledgers or bank statements—and outputs a prompt for a local model (Ollama) or your own workflow.
-- **Findings are review prompts, never accusations:** Every item pairs exact evidence with a plain-English verification question for the board.
+- **Offline interactive board packet (`audit_report.html`):** Single self-contained HTML file with zero external assets, strict CSP, rule/status filters, hash-bound review dispositions (`Verified` / `Needs follow-up` / `Explained`), exportable `review_notes.json`, and printable PDF layout.
+- **Trustworthy one-step imports (`--profile auto` + `import_report.json`):** Ingest QuickBooks Online or AppFolio exports directly with `--dry-run` mapping previews, fail-closed checks that refuse silent row drops or unmapped accounts, original source CSV line citations, and cryptographic import receipts.
+- **Cross-sector by configuration:** One engine powers both HOAs (`rules/default.toml`) and 501(c)(3) nonprofits (`rules/nonprofit.toml`, monitoring `restricted_grant` funds) with zero code forks.
+- **Privacy by construction:** Default audits make zero network calls. The optional AI bridge (`civic-ledger explain`) accepts *only* strictly schema-validated findings JSON—never raw ledgers or bank statements.
 
 ---
 
@@ -19,40 +20,27 @@ Requires Python 3.11+. No third-party packages, API keys, or internet access req
 git clone https://github.com/VentureStudioAssociates/civic-ledger.git
 cd civic-ledger
 python3 -m civic_ledger demo
+# Open audit-output/audit_report.html in any browser (works completely offline)
 ```
 
-Or inspect the pre-generated report directly on GitHub without running anything:
-- **[Sample Board Audit Report](examples/oakridge-hoa/sample_audit_report.md)** (generated from the 288-row synthetic Oakridge HOA ledger)
-- **[Planted Anomalies & Clean Near-Misses](examples/oakridge-hoa/ANOMALIES.md)** and **[Ground Truth Manifest](examples/oakridge-hoa/expected_findings.json)**
+Or inspect the pre-generated synthetic examples directly on GitHub:
+- **Oakridge HOA (288 rows, 8 planted findings, 12 clean near-misses):**
+  [Markdown Report](examples/oakridge-hoa/sample_audit_report.md) · [Offline HTML Board Packet](examples/oakridge-hoa/sample_audit_report.html) · [Planted Anomalies](examples/oakridge-hoa/ANOMALIES.md) · [Ground Truth JSON](examples/oakridge-hoa/expected_findings.json)
+- **Riverbend Community Pantry 501(c)(3) (60 rows, 5 planted findings, restricted grant fund):**
+  [Markdown Report](examples/riverbend-nonprofit/sample_audit_report.md) · [Offline HTML Board Packet](examples/riverbend-nonprofit/sample_audit_report.html) · [Planted Anomalies](examples/riverbend-nonprofit/ANOMALIES.md) · [Ground Truth JSON](examples/riverbend-nonprofit/expected_findings.json)
 
-### Sample Output (`python3 -m civic_ledger demo`)
-
-```text
-Civic Ledger v0.1.0 | Policy: oakridge-hoa-default | Rows: 288 | Rules: 6 | Findings: 8 | Skipped: 0
-  - [DUP_INVOICE] DUP_INVOICE-TX0064-TX0072 (CSV line 65, 73)
-  - [DUP_INVOICE] DUP_INVOICE-TX0152-TX0168 (CSV line 153, 169)
-  - [SPLIT_THRESHOLD] SPLIT_THRESHOLD-TX0110-TX0114 (CSV line 111, 115)
-  - [RESERVE_DRIFT] RESERVE_DRIFT-TX0185 (CSV line 186)
-  - [FEE_SPIKE] FEE_SPIKE-TX0221 (CSV line 222)
-  - [MISSING_APPROVAL] MISSING_APPROVAL-TX0092 (CSV line 93)
-  - [MISSING_APPROVAL] MISSING_APPROVAL-TX0256 (CSV line 257)
-  - [ROUND_NUMBER_REPEAT] ROUND_NUMBER_REPEAT-TX0200-TX0209-TX0218 (CSV line 201, 210, 219)
-Wrote: audit-output/audit_findings.json
-Wrote: audit-output/audit_report.md
-```
-
-*Benchmark honesty:* The automated test suite verifies **100% detection (8/8 planted groups) and 0 false positives** across the 288-row published synthetic fixture (including 12 deliberate clean near-misses). Real-world accuracy on live organization ledgers is unevaluated and scheduled for Q2 local pilots.
+*Benchmark honesty:* The automated test suite verifies **100% detection and 0 false positives** across both published synthetic fixtures (8/8 Oakridge HOA, 5/5 Riverbend Nonprofit). Real-world accuracy on live organization ledgers is unevaluated and scheduled for Q2 consent-based local pilots.
 
 ---
 
-## Why Deterministic Code + Optional Local LLM Beats Black-Box Cloud AI
+## Why Independent Export Verification + Deterministic Controls Matter
 
-Most small organizations cannot afford $10,000+ annual CPA audits, yet handing raw financial ledgers to cloud AI tools creates unacceptable privacy risk and unreliable arithmetic.
+Small organizations depend on commercial accounting software (QuickBooks, AppFolio) yet rarely have an independent way to verify what was exported, how accounts were classified, or whether internal controls held—without uploading sensitive member and vendor records to cloud AI wrappers.
 
-| Approach | Reproducibility | Raw Data Privacy | Cost |
-|---|---|---|---|
-| Upload ledger to cloud AI | Low (non-deterministic math) | Raw PII/vendor data leaves device | Per-token / SaaS fee |
-| **Civic Ledger (Code detects, optional local LLM explains)** | **Byte-identical JSON & Markdown** | **100% local; AI sees only validated findings JSON** | **$0 offline** |
+| Approach | Export Transparency | Reproducibility | Raw Data Privacy | Cost |
+|---|---|---|---|---|
+| Upload ledger to cloud AI | None | Low (non-deterministic math) | Raw PII/vendor data leaves device | Per-token / SaaS fee |
+| **Civic Ledger (Deterministic code + offline board packet)** | **Cryptographic `import_report.json` + `--dry-run`** | **Byte-identical JSON, Markdown & HTML** | **100% local; AI bridge sees only validated findings JSON** | **$0 offline** |
 
 ---
 
@@ -64,28 +52,39 @@ Install the `civic-ledger` command locally (optional):
 pip install -e .
 ```
 
-### 1. Normalize a QuickBooks Online or AppFolio HOA CSV Export
+### 1. One-Step Import Verification & Direct Audit (QuickBooks / AppFolio)
+
+Preview exactly how columns, accounts, and totals are mapped without writing any files:
 
 ```bash
-civic-ledger normalize examples/adapters/quickbooks_sample.csv \
-  --profile quickbooks \
-  --out audit-output/qb_canonical.csv
-
-civic-ledger normalize examples/adapters/appfolio_sample.csv \
-  --profile appfolio \
-  --out audit-output/af_canonical.csv
+civic-ledger audit examples/adapters/quickbooks_sample.csv --profile auto --dry-run
 ```
 
-### 2. Validate & Audit a Ledger
+Run the full audit directly against a QuickBooks Online or AppFolio HOA export (preserving original source CSV line numbers and emitting `import_report.json`):
 
 ```bash
-civic-ledger validate examples/oakridge-hoa/ledger.csv
-civic-ledger audit examples/oakridge-hoa/ledger.csv \
+civic-ledger audit examples/adapters/quickbooks_sample.csv \
+  --profile auto \
+  --out audit-output/
+```
+
+Customize column names, account-to-category mappings, or fund names with a narrow declarative TOML file (see [`examples/adapters/custom_mapping.toml`](examples/adapters/custom_mapping.toml)):
+
+```bash
+civic-ledger audit my_export.csv \
+  --profile quickbooks \
+  --mapping examples/adapters/custom_mapping.toml \
   --config rules/default.toml \
   --out audit-output/
 ```
 
-Boards can edit thresholds, windows, and allowed reserve categories directly in [`rules/default.toml`](rules/default.toml) without modifying Python code.
+### 2. Run Against a Different Organization Policy (501(c)(3) Nonprofit)
+
+```bash
+civic-ledger audit examples/riverbend-nonprofit/ledger.csv \
+  --config rules/nonprofit.toml \
+  --out audit-output-nonprofit/
+```
 
 ### 3. Optional Local-LLM / BYO-LLM Board Briefing
 
@@ -97,41 +96,31 @@ civic-ledger explain audit-output/audit_findings.json \
 ollama run llama3.2 < audit-output/board_prompt.txt
 ```
 
-`civic-ledger explain` enforces a strict schema gate (`tests/test_privacy.py`): it refuses raw CSVs and rejects any JSON containing unexpected fields. See [`docs/PRIVACY.md`](docs/PRIVACY.md).
+`civic-ledger explain` enforces a strict field-and-type schema gate (`tests/test_privacy.py`): it refuses raw CSVs and rejects any JSON with unexpected keys or invalid value types. See [`docs/PRIVACY.md`](docs/PRIVACY.md).
 
 ---
 
-## Six Deterministic Audit Rules (v0.1)
+## Six Deterministic Audit Rules (v0.2)
 
 Full specifications and false-positive guards are documented in [`rules/RULES.md`](rules/RULES.md):
 
 1. **`DUP_INVOICE`** — Duplicate positive expenses matching normalized vendor, nonempty invoice ID, and exact amount within 90 days.
-2. **`SPLIT_THRESHOLD`** — Multiple unapproved sub-threshold expenses within 7 days summing to >= $2,500 (grouped by `project_id`, with configurable `(vendor, category)` fallback when `project_id` is blank).
-3. **`RESERVE_DRIFT`** — Positive `reserve` fund disbursements outside allowed capital/reserve categories (`capital_repair`, `capital_replacement`, `reserve_study`).
-4. **`FEE_SPIKE`** — Monthly management fee exceeding 125% of the prior 3-month median AND increasing by >= $100.
-5. **`MISSING_APPROVAL`** — Single non-exempt disbursement >= $2,500 missing an `approval_id`.
-6. **`ROUND_NUMBER_REPEAT`** — Three or more unapproved round-dollar disbursements (>= $500, divisible by $100) to the same vendor within 30 days, excluding contracted recurring categories.
+2. **`SPLIT_THRESHOLD`** — Multiple unapproved sub-threshold expenses within 7 days summing to >= board threshold (grouped by `project_id`, with configurable `(vendor, category)` fallback when `project_id` is blank).
+3. **`RESERVE_DRIFT`** — Positive disbursements from the configured restricted/reserve fund (`reserve` for HOAs, `restricted_grant` for nonprofits) outside allowed categories.
+4. **`FEE_SPIKE`** — Monthly management or fiscal-sponsor fee exceeding 125% of the prior 3-month median (exact integer comparison) AND increasing by >= $100.
+5. **`MISSING_APPROVAL`** — Single non-exempt disbursement >= board approval threshold missing an `approval_id`.
+6. **`ROUND_NUMBER_REPEAT`** — Three or more unapproved round-dollar disbursements to the same vendor within 30 days, excluding contracted recurring categories.
 
 ---
 
-## Roadmap
-
-See [`docs/ROADMAP.md`](docs/ROADMAP.md) for full details:
-
-- **v0.1 (Now):** Offline zero-dependency CLI, 6 deterministic rules, QuickBooks/AppFolio normalizers, 288-row synthetic HOA fixture, findings-only prompt bridge, `pytest` suite.
-- **Q1:** Community-reviewed co-op & nonprofit policy packs, declarative CSV column mappings, accessibility polish.
-- **Q2:** Consent-based local pilots with volunteer treasurers, empirical precision/recall calibration, reserve budget reconciliation.
-- **Q3:** Local human disposition log and optional local-LLM adapter with automated citation verification.
-- **Q4:** Stable `1.0` findings schema, community policy governance, independent evaluation.
-
----
-
-## Testing
+## Testing & Roadmap
 
 ```bash
 pip install -e ".[dev]"
 pytest
 ```
+
+See [`docs/ROADMAP.md`](docs/ROADMAP.md) for Q1–Q4 milestones and explicit non-goals.
 
 ## Licensing
 

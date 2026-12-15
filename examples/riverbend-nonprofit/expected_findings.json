@@ -1,0 +1,43 @@
+{
+  "fixture": "riverbend-nonprofit",
+  "rows_total": 60,
+  "expected_groups": [
+    {
+      "rule_id": "DUP_INVOICE",
+      "flagged_transaction_ids": [
+        "NP0015",
+        "NP0019"
+      ],
+      "note": "Duplicate dry-goods invoice VHF-2025-44 ($780) paid 11 days apart."
+    },
+    {
+      "rule_id": "SPLIT_THRESHOLD",
+      "flagged_transaction_ids": [
+        "NP0025",
+        "NP0027"
+      ],
+      "note": "Two unapproved ColdChain invoices ($620 + $580 = $1,200) within 3 days on PRJ-FREEZER."
+    },
+    {
+      "rule_id": "RESERVE_DRIFT",
+      "flagged_transaction_ids": [
+        "NP0049"
+      ],
+      "note": "Administrative office supplies ($640) charged to restricted_grant fund."
+    },
+    {
+      "rule_id": "FEE_SPIKE",
+      "flagged_transaction_ids": [
+        "NP0033"
+      ],
+      "note": "April fiscal sponsor fee spiked to $625 (+56.25% / +$225 over prior 3-month median of $400)."
+    },
+    {
+      "rule_id": "MISSING_APPROVAL",
+      "flagged_transaction_ids": [
+        "NP0053"
+      ],
+      "note": "Unapproved $1,450 shelving purchase above $1,000 nonprofit board threshold."
+    }
+  ]
+}

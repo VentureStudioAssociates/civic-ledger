@@ -1,0 +1,64 @@
+# Civic Ledger nonprofit audit policy (illustrative 501(c)(3) community pantry configuration)
+# Licensed under CC BY 4.0 (see LICENSE-DOCS).
+# Demonstrates cross-sector reuse of the exact same deterministic engine with zero code changes.
+
+[policy]
+name = "riverbend-nonprofit-default"
+version = "0.2"
+currency = "USD"
+funds = ["operating", "restricted_grant"]
+categories = [
+  "administrative",
+  "distribution",
+  "donations_grants",
+  "fiscal_sponsor_fee",
+  "food_purchase",
+  "general_operations",
+  "insurance",
+  "internal_transfer",
+  "utilities",
+]
+
+[approval]
+# Board approval threshold in integer cents ($1,000.00).
+threshold_cents = 100000
+exempt_categories = ["internal_transfer"]
+
+[duplicate]
+window_days = 90
+
+[split]
+window_days = 7
+fallback_to_category = true
+fallback_exclude_categories = [
+  "fiscal_sponsor_fee",
+  "insurance",
+  "internal_transfer",
+  "utilities",
+]
+
+[reserve]
+# Monitor the restricted_grant fund for disbursements outside grant-permitted categories.
+fund = "restricted_grant"
+allowed_categories = [
+  "food_purchase",
+  "distribution",
+]
+
+[fee_spike]
+category = "fiscal_sponsor_fee"
+baseline_months = 3
+increase_percent = 25
+minimum_increase_cents = 10000
+
+[round_repeat]
+window_days = 30
+minimum_count = 3
+minimum_cents = 25000
+multiple_cents = 5000
+exclude_categories = [
+  "fiscal_sponsor_fee",
+  "insurance",
+  "internal_transfer",
+  "utilities",
+]

@@ -1,0 +1,61 @@
+date,transaction_id,vendor,invoice_id,amount,category,fund,payment_method,approval_id,project_id,description
+2025-01-01,NP0001,Community Donors Batch,,-4500.00,donations_grants,operating,ach,,,2025-01 individual donations
+2025-01-02,NP0002,Regional Nutrition Grant,,-3000.00,donations_grants,restricted_grant,ach,,,2025-01 restricted food-access grant installment
+2025-01-03,NP0003,Civic Fiscal Partners,CFP-01,400.00,fiscal_sponsor_fee,operating,ach,,,2025-01 contracted monthly fiscal sponsor fee
+2025-01-05,NP0004,Valley Harvest Foods,VHF-01A,1850.00,food_purchase,restricted_grant,ach,BD-2025-01,,2025-01 bulk fresh produce and staples (board approved)
+2025-01-10,NP0005,Metro Pantry Delivery,MPD-01,420.00,distribution,restricted_grant,check,,,2025-01 mobile pantry route fuel and cold boxes
+2025-01-12,NP0006,City Power & Light,CPL-01,251.30,utilities,operating,ach,,,2025-01 pantry refrigeration electricity
+2025-01-15,NP0007,Nonprofit Shield Insurance,NSI-01,310.00,insurance,operating,ach,,,2025-01 general liability and volunteer coverage
+2025-01-18,NP0008,Riverbend Office Supply,ROS-01,85.50,administrative,operating,card,,,2025-01 intake forms and pantry signage
+2025-02-01,NP0009,Community Donors Batch,,-4500.00,donations_grants,operating,ach,,,2025-02 individual donations
+2025-02-02,NP0010,Regional Nutrition Grant,,-3000.00,donations_grants,restricted_grant,ach,,,2025-02 restricted food-access grant installment
+2025-02-03,NP0011,Civic Fiscal Partners,CFP-02,400.00,fiscal_sponsor_fee,operating,ach,,,2025-02 contracted monthly fiscal sponsor fee
+2025-02-05,NP0012,Valley Harvest Foods,VHF-02A,1850.00,food_purchase,restricted_grant,ach,BD-2025-02,,2025-02 bulk fresh produce and staples (board approved)
+2025-02-10,NP0013,Metro Pantry Delivery,MPD-02,420.00,distribution,restricted_grant,check,,,2025-02 mobile pantry route fuel and cold boxes
+2025-02-12,NP0014,City Power & Light,CPL-02,257.30,utilities,operating,ach,,,2025-02 pantry refrigeration electricity
+2025-02-14,NP0015,Valley Harvest Foods,VHF-2025-44,780.00,food_purchase,restricted_grant,check,,,Dry goods pallet order
+2025-02-15,NP0016,Nonprofit Shield Insurance,NSI-02,310.00,insurance,operating,ach,,,2025-02 general liability and volunteer coverage
+2025-02-18,NP0017,Riverbend Office Supply,ROS-02,88.50,administrative,operating,card,,,2025-02 intake forms and pantry signage
+2025-02-20,NP0018,Regional Food Bank,RFB-201,2200.00,food_purchase,restricted_grant,ach,BD-2025-07,,Approved winter emergency food purchase
+2025-02-25,NP0019,valley harvest  foods,vhf-2025-44,780.00,food_purchase,restricted_grant,ach,,,Dry goods pallet order (duplicate settlement)
+2025-03-01,NP0020,Community Donors Batch,,-4500.00,donations_grants,operating,ach,,,2025-03 individual donations
+2025-03-02,NP0021,Regional Nutrition Grant,,-3000.00,donations_grants,restricted_grant,ach,,,2025-03 restricted food-access grant installment
+2025-03-03,NP0022,Civic Fiscal Partners,CFP-03,400.00,fiscal_sponsor_fee,operating,ach,,,2025-03 contracted monthly fiscal sponsor fee
+2025-03-05,NP0023,Valley Harvest Foods,VHF-03A,1850.00,food_purchase,restricted_grant,ach,BD-2025-03,,2025-03 bulk fresh produce and staples (board approved)
+2025-03-10,NP0024,Metro Pantry Delivery,MPD-03,420.00,distribution,restricted_grant,check,,,2025-03 mobile pantry route fuel and cold boxes
+2025-03-11,NP0025,ColdChain Commercial,CC-311,620.00,general_operations,operating,check,,PRJ-FREEZER,Chest freezer purchase invoice 1 of 2
+2025-03-12,NP0026,City Power & Light,CPL-03,263.30,utilities,operating,ach,,,2025-03 pantry refrigeration electricity
+2025-03-14,NP0027,ColdChain Commercial,CC-314,580.00,general_operations,operating,check,,PRJ-FREEZER,Chest freezer purchase invoice 2 of 2
+2025-03-15,NP0028,Nonprofit Shield Insurance,NSI-03,310.00,insurance,operating,ach,,,2025-03 general liability and volunteer coverage
+2025-03-18,NP0029,Riverbend Office Supply,ROS-03,91.50,administrative,operating,card,,,2025-03 intake forms and pantry signage
+2025-03-22,NP0030,Transit Van Leasing,TVL-301,1350.00,distribution,restricted_grant,check,BD-2025-08,,Approved refrigerated van lease for route B
+2025-04-01,NP0031,Community Donors Batch,,-4500.00,donations_grants,operating,ach,,,2025-04 individual donations
+2025-04-02,NP0032,Regional Nutrition Grant,,-3000.00,donations_grants,restricted_grant,ach,,,2025-04 restricted food-access grant installment
+2025-04-03,NP0033,Civic Fiscal Partners,CFP-04,625.00,fiscal_sponsor_fee,operating,ach,,,2025-04 fiscal sponsor fee + unitemized surcharge
+2025-04-05,NP0034,Valley Harvest Foods,VHF-04A,1850.00,food_purchase,restricted_grant,ach,BD-2025-04,,2025-04 bulk fresh produce and staples (board approved)
+2025-04-10,NP0035,Metro Pantry Delivery,MPD-04,420.00,distribution,restricted_grant,check,,,2025-04 mobile pantry route fuel and cold boxes
+2025-04-12,NP0036,City Power & Light,CPL-04,269.30,utilities,operating,ach,,,2025-04 pantry refrigeration electricity
+2025-04-15,NP0037,Nonprofit Shield Insurance,NSI-04,310.00,insurance,operating,ach,,,2025-04 general liability and volunteer coverage
+2025-04-18,NP0038,Riverbend Office Supply,ROS-04,94.50,administrative,operating,card,,,2025-04 intake forms and pantry signage
+2025-04-21,NP0039,Pantry Internal Transfer,TRF-04A,1500.00,internal_transfer,operating,transfer,,,Board-scheduled operating reserve transfer
+2025-05-01,NP0040,Community Donors Batch,,-4500.00,donations_grants,operating,ach,,,2025-05 individual donations
+2025-05-02,NP0041,Regional Nutrition Grant,,-3000.00,donations_grants,restricted_grant,ach,,,2025-05 restricted food-access grant installment
+2025-05-03,NP0042,Civic Fiscal Partners,CFP-05,400.00,fiscal_sponsor_fee,operating,ach,,,2025-05 contracted monthly fiscal sponsor fee
+2025-05-05,NP0043,Valley Harvest Foods,VHF-05A,1850.00,food_purchase,restricted_grant,ach,BD-2025-05,,2025-05 bulk fresh produce and staples (board approved)
+2025-05-09,NP0044,Heartland Packaging,HP-509,999.99,general_operations,operating,card,,,Reusable distribution crates (1 cent below threshold)
+2025-05-10,NP0045,Metro Pantry Delivery,MPD-05,420.00,distribution,restricted_grant,check,,,2025-05 mobile pantry route fuel and cold boxes
+2025-05-12,NP0046,City Power & Light,CPL-05,275.30,utilities,operating,ach,,,2025-05 pantry refrigeration electricity
+2025-05-15,NP0047,Nonprofit Shield Insurance,NSI-05,310.00,insurance,operating,ach,,,2025-05 general liability and volunteer coverage
+2025-05-18,NP0048,Riverbend Office Supply,ROS-05,97.50,administrative,operating,card,,,2025-05 intake forms and pantry signage
+2025-05-19,NP0049,Riverbend Office Supply,ROS-GRANT-01,640.00,administrative,restricted_grant,card,,,Back-office printer supplies charged to restricted food grant
+2025-06-01,NP0050,Community Donors Batch,,-4500.00,donations_grants,operating,ach,,,2025-06 individual donations
+2025-06-02,NP0051,Regional Nutrition Grant,,-3000.00,donations_grants,restricted_grant,ach,,,2025-06 restricted food-access grant installment
+2025-06-03,NP0052,Civic Fiscal Partners,CFP-06,400.00,fiscal_sponsor_fee,operating,ach,,,2025-06 contracted monthly fiscal sponsor fee
+2025-06-04,NP0053,Midwest Shelving Co,MSC-604,1450.00,general_operations,operating,ach,,,Warehouse heavy-duty shelving installation
+2025-06-05,NP0054,Valley Harvest Foods,VHF-06A,1850.00,food_purchase,restricted_grant,ach,BD-2025-06,,2025-06 bulk fresh produce and staples (board approved)
+2025-06-08,NP0055,ColdChain Commercial,CC-601,550.00,general_operations,operating,check,BD-2025-09,PRJ-COOLER,Approved walk-in cooler gasket part 1
+2025-06-10,NP0056,Metro Pantry Delivery,MPD-06,420.00,distribution,restricted_grant,check,,,2025-06 mobile pantry route fuel and cold boxes
+2025-06-11,NP0057,ColdChain Commercial,CC-602,550.00,general_operations,operating,check,BD-2025-09,PRJ-COOLER,Approved walk-in cooler gasket part 2
+2025-06-12,NP0058,City Power & Light,CPL-06,281.30,utilities,operating,ach,,,2025-06 pantry refrigeration electricity
+2025-06-15,NP0059,Nonprofit Shield Insurance,NSI-06,310.00,insurance,operating,ach,,,2025-06 general liability and volunteer coverage
+2025-06-18,NP0060,Riverbend Office Supply,ROS-06,100.50,administrative,operating,card,,,2025-06 intake forms and pantry signage

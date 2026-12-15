@@ -7,7 +7,15 @@ from pathlib import Path
 import sys
 
 from civic_ledger import __version__
-from civic_ledger.adapters import AdapterError, SUPPORTED_PROFILES, normalize_export
+from civic_ledger.adapters import (
+    AUDIT_PROFILES,
+    AdapterError,
+    SUPPORTED_PROFILES,
+    format_dry_run_summary,
+    ingest_ledger,
+    normalize_export,
+    render_import_receipt_json,
+)
 from civic_ledger.config import ConfigError, load_policy
 from civic_ledger.explain import (
     PrivacyBoundaryError,
@@ -15,7 +23,7 @@ from civic_ledger.explain import (
     load_validated_findings,
 )
 from civic_ledger.ledger import LedgerValidationError, load_ledger
-from civic_ledger.report import build_findings_payload, render_json, render_markdown
+from civic_ledger.report import build_findings_payload, render_html, render_json, render_markdown
 from civic_ledger.rules import run_audit
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -26,17 +34,27 @@ DEMO_LEDGER_PATH = REPO_ROOT / "examples" / "oakridge-hoa" / "ledger.csv"
 def _cmd_validate(args: argparse.Namespace) -> int:
     policy = load_policy(Path(args.config))
     ledger = load_ledger(Path(args.ledger), policy)
-    operating = sum(1 for t in ledger.transactions if t.fund == "operating")
-    reserve = sum(1 for t in ledger.transactions if t.fund == "reserve")
+    fund_counts = ", ".join(
+        f"{f}: {sum(1 for t in ledger.transactions if t.fund == f)}"
+        for f in sorted(policy.funds)
+    )
     print(
         f"VALID: {len(ledger.transactions)} rows checked "
-        f"(operating: {operating}, reserve: {reserve}) | sha256={ledger.ledger_sha256[:12]}"
+        f"({fund_counts}) | sha256={ledger.ledger_sha256[:12]}"
     )
     return 0
 
 
 def _cmd_normalize(args: argparse.Namespace) -> int:
-    count = normalize_export(Path(args.input), Path(args.out), args.profile)
+    policy = load_policy(Path(args.config))
+    mapping_path = Path(args.mapping) if args.mapping else None
+    count = normalize_export(
+        input_path=Path(args.input),
+        output_path=Path(args.out),
+        profile=args.profile,
+        policy=policy,
+        mapping_path=mapping_path,
+    )
     print(f"NORMALIZED ({args.profile}): wrote {count} canonical rows to {args.out}")
     return 0
 
@@ -47,27 +65,51 @@ def _run_audit_pipeline(
     out_dir: Path,
     fmt: str,
     fail_on_findings: bool,
+    profile: str = "canonical",
+    mapping_path: Path | None = None,
+    dry_run: bool = False,
 ) -> int:
     policy = load_policy(config_path)
-    ledger = load_ledger(ledger_path, policy)
+    ledger, receipt = ingest_ledger(
+        input_path=ledger_path,
+        policy=policy,
+        profile=profile,
+        mapping_path=mapping_path,
+    )
+
+    if dry_run:
+        print(format_dry_run_summary(receipt))
+        return 0
+
     result = run_audit(ledger, policy)
     payload = build_findings_payload(ledger, policy, result)
 
     out_dir.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
+    html_path: Path | None = None
 
-    if fmt in ("json", "both"):
+    if fmt in ("json", "both", "all"):
         json_path = out_dir / "audit_findings.json"
         json_path.write_text(render_json(payload), encoding="utf-8")
         written.append(json_path)
 
-    if fmt in ("markdown", "both"):
+    if fmt in ("markdown", "both", "all"):
         md_path = out_dir / "audit_report.md"
         md_path.write_text(render_markdown(payload), encoding="utf-8")
         written.append(md_path)
 
+    if fmt in ("html", "all"):
+        html_path = out_dir / "audit_report.html"
+        html_path.write_text(render_html(payload), encoding="utf-8")
+        written.append(html_path)
+
+    if receipt.profile != "canonical" or mapping_path is not None:
+        receipt_path = out_dir / "import_report.json"
+        receipt_path.write_text(render_import_receipt_json(receipt), encoding="utf-8")
+        written.append(receipt_path)
+
     print(
-        f"Civic Ledger v{__version__} | Policy: {policy.name} | "
+        f"Civic Ledger v{__version__} | Policy: {policy.name} | Profile: {receipt.profile} | "
         f"Rows: {len(ledger.transactions)} | Rules: {len(result.rules_evaluated)} | "
         f"Findings: {len(result.findings)} | Skipped: {len(result.skipped_checks)}"
     )
@@ -76,6 +118,8 @@ def _run_audit_pipeline(
         print(f"  - [{finding.rule_id}] {finding.finding_id} (CSV line {rows})")
     for path in written:
         print(f"Wrote: {path}")
+    if html_path is not None:
+        print(f"Open offline board packet in any browser: {html_path}")
 
     if fail_on_findings and result.findings:
         return 1
@@ -89,6 +133,9 @@ def _cmd_audit(args: argparse.Namespace) -> int:
         out_dir=Path(args.out),
         fmt=args.format,
         fail_on_findings=args.fail_on_findings,
+        profile=args.profile,
+        mapping_path=Path(args.mapping) if args.mapping else None,
+        dry_run=args.dry_run,
     )
 
 
@@ -97,8 +144,9 @@ def _cmd_demo(args: argparse.Namespace) -> int:
         ledger_path=DEMO_LEDGER_PATH,
         config_path=DEFAULT_POLICY_PATH,
         out_dir=Path(args.out),
-        fmt="both",
+        fmt="all",
         fail_on_findings=False,
+        profile="canonical",
     )
 
 
@@ -129,7 +177,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_demo.add_argument(
         "--out",
         default="audit-output",
-        help="Output directory for JSON and Markdown reports (default: audit-output).",
+        help="Output directory for JSON, Markdown, and HTML reports (default: audit-output).",
     )
     p_demo.set_defaults(func=_cmd_demo)
 
@@ -153,11 +201,35 @@ def build_parser() -> argparse.ArgumentParser:
         choices=sorted(SUPPORTED_PROFILES),
         help="Accounting export profile.",
     )
+    p_norm.add_argument(
+        "--config",
+        default=str(DEFAULT_POLICY_PATH),
+        help="Path to TOML policy file (default: rules/default.toml).",
+    )
+    p_norm.add_argument(
+        "--mapping",
+        help="Optional TOML column/category/fund override file.",
+    )
     p_norm.add_argument("--out", required=True, help="Output path for canonical ledger CSV.")
     p_norm.set_defaults(func=_cmd_normalize)
 
     p_audit = sub.add_parser("audit", help="Run deterministic self-audit rules on a ledger CSV.")
-    p_audit.add_argument("ledger", help="Path to canonical ledger CSV.")
+    p_audit.add_argument("ledger", help="Path to canonical or accounting export CSV.")
+    p_audit.add_argument(
+        "--profile",
+        choices=sorted(AUDIT_PROFILES),
+        default="auto",
+        help="Input CSV format profile (default: auto).",
+    )
+    p_audit.add_argument(
+        "--mapping",
+        help="Optional TOML column/category/fund override file for external exports.",
+    )
+    p_audit.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Validate and print column/category mapping verification without writing files.",
+    )
     p_audit.add_argument(
         "--config",
         default=str(DEFAULT_POLICY_PATH),
@@ -170,9 +242,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_audit.add_argument(
         "--format",
-        choices=("json", "markdown", "both"),
-        default="both",
-        help="Output format (default: both).",
+        choices=("json", "markdown", "html", "both", "all"),
+        default="all",
+        help="Output format (default: all = json + markdown + html; 'both' = json + markdown).",
     )
     p_audit.add_argument(
         "--fail-on-findings",

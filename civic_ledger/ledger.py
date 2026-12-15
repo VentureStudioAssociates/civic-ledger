@@ -180,9 +180,9 @@ def load_ledger(path: Path, policy: AuditPolicy) -> LoadedLedger:
             )
 
         fund = get("fund")
-        if fund not in VALID_FUNDS:
+        if fund not in policy.funds:
             raise LedgerValidationError(
-                f"Row {line_no}: invalid fund {fund!r}; expected one of {sorted(VALID_FUNDS)}"
+                f"Row {line_no}: invalid fund {fund!r}; expected one of {sorted(policy.funds)}"
             )
 
         payment_method = get("payment_method")

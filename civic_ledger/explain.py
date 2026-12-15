@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
+import re
 
 from civic_ledger import SCHEMA_VERSION
 from civic_ledger.rules import RULE_ORDER
+
+_HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 
 ALLOWED_TOP_LEVEL_KEYS: frozenset[str] = frozenset(
     {
@@ -36,21 +40,20 @@ ALLOWED_FINDING_KEYS: frozenset[str] = frozenset(
     }
 )
 
-ALLOWED_EVIDENCE_KEYS: frozenset[str] = frozenset(
-    {
-        "row",
-        "transaction_id",
-        "date",
-        "vendor",
-        "invoice_id",
-        "amount_cents",
-        "category",
-        "fund",
-        "description",
-        "role",
-    }
-)
+EVIDENCE_SCHEMA: dict[str, str] = {
+    "row": "int",
+    "transaction_id": "str",
+    "date": "str",
+    "vendor": "str",
+    "invoice_id": "str",
+    "amount_cents": "int",
+    "category": "str",
+    "fund": "str",
+    "description": "str",
+    "role": "str",
+}
 
+ALLOWED_EVIDENCE_ROLES: frozenset[str] = frozenset({"flagged", "baseline"})
 ALLOWED_SKIPPED_KEYS: frozenset[str] = frozenset({"rule_id", "scope", "reason"})
 
 ALLOWED_CALCULATION_SCHEMAS: dict[str, dict[str, str]] = {
@@ -97,13 +100,17 @@ ALLOWED_CALCULATION_SCHEMAS: dict[str, dict[str, str]] = {
 }
 
 
+class PrivacyBoundaryError(ValueError):
+    """Raised when input to `explain` is not a strictly validated findings JSON document."""
+
+
 def _matches_type(value: object, expected: str) -> bool:
     if isinstance(value, bool):
         return False
     if expected == "int":
         return isinstance(value, int)
     if expected == "number":
-        return isinstance(value, (int, float))
+        return isinstance(value, (int, float)) and math.isfinite(value)
     if expected == "str":
         return isinstance(value, str)
     if expected == "list_str":
@@ -111,12 +118,8 @@ def _matches_type(value: object, expected: str) -> bool:
     return False
 
 
-class PrivacyBoundaryError(ValueError):
-    """Raised when input to `explain` is not a strictly validated findings JSON document."""
-
-
 def validate_findings_payload(payload: object) -> dict:
-    """Enforce that only validated structured findings JSON crosses into the LLM prompt layer."""
+    """Enforce that only strictly validated structured findings JSON crosses into the LLM prompt layer."""
     if not isinstance(payload, dict):
         raise PrivacyBoundaryError("Findings input must be a JSON object")
 
@@ -135,11 +138,30 @@ def validate_findings_payload(payload: object) -> dict:
             f"Unsupported schema_version {payload['schema_version']!r}; expected {SCHEMA_VERSION!r}"
         )
 
+    for str_key in ("engine_version", "policy_name", "policy_version", "currency"):
+        if not isinstance(payload[str_key], str) or not payload[str_key].strip():
+            raise PrivacyBoundaryError(f"Findings JSON field {str_key!r} must be a non-empty string")
+
+    for hash_key in ("ledger_sha256", "policy_sha256"):
+        val = payload[hash_key]
+        if not isinstance(val, str) or not _HEX64_RE.match(val):
+            raise PrivacyBoundaryError(f"Findings JSON field {hash_key!r} must be a 64-char hex SHA-256")
+
+    if not _matches_type(payload["rows_checked"], "int") or payload["rows_checked"] < 0:
+        raise PrivacyBoundaryError("Findings JSON field 'rows_checked' must be a non-negative int")
+
+    valid_rules = set(RULE_ORDER)
+    rules_eval = payload["rules_evaluated"]
+    if not isinstance(rules_eval, list) or not all(
+        isinstance(r, str) and r in valid_rules for r in rules_eval
+    ):
+        raise PrivacyBoundaryError("Findings JSON field 'rules_evaluated' must list known rule IDs")
+
     findings = payload["findings"]
     if not isinstance(findings, list):
         raise PrivacyBoundaryError("Findings JSON field 'findings' must be a list")
 
-    valid_rules = set(RULE_ORDER)
+    seen_finding_ids: set[str] = set()
     for idx, finding in enumerate(findings):
         if not isinstance(finding, dict):
             raise PrivacyBoundaryError(f"Finding #{idx} must be a JSON object")
@@ -152,6 +174,16 @@ def validate_findings_payload(payload: object) -> dict:
         f_missing = sorted(ALLOWED_FINDING_KEYS - f_keys)
         if f_missing:
             raise PrivacyBoundaryError(f"Finding #{idx} missing required fields: {f_missing}")
+
+        for f_str in ("finding_id", "rule_id", "severity", "rationale", "review_question"):
+            if not isinstance(finding[f_str], str) or not finding[f_str].strip():
+                raise PrivacyBoundaryError(f"Finding #{idx} field {f_str!r} must be a non-empty string")
+
+        fid = finding["finding_id"]
+        if fid in seen_finding_ids:
+            raise PrivacyBoundaryError(f"Duplicate finding_id {fid!r} in findings payload")
+        seen_finding_ids.add(fid)
+
         if finding["rule_id"] not in valid_rules:
             raise PrivacyBoundaryError(f"Finding #{idx} has unknown rule_id {finding['rule_id']!r}")
 
@@ -164,9 +196,13 @@ def validate_findings_payload(payload: object) -> dict:
             raise PrivacyBoundaryError(
                 f"Finding #{idx} calculation has unexpected fields (privacy boundary): {calc_extra}"
             )
-        for c_key, c_val in calc.items():
-            expected_type = calc_schema[c_key]
-            if not _matches_type(c_val, expected_type):
+        calc_missing = sorted(set(calc_schema.keys()) - set(calc.keys()))
+        if calc_missing:
+            raise PrivacyBoundaryError(
+                f"Finding #{idx} calculation missing required fields: {calc_missing}"
+            )
+        for c_key, expected_type in calc_schema.items():
+            if not _matches_type(calc[c_key], expected_type):
                 raise PrivacyBoundaryError(
                     f"Finding #{idx} calculation.{c_key} must be {expected_type}"
                 )
@@ -174,19 +210,29 @@ def validate_findings_payload(payload: object) -> dict:
         evidence = finding["evidence"]
         if not isinstance(evidence, list) or not evidence:
             raise PrivacyBoundaryError(f"Finding #{idx} must include non-empty evidence list")
+        allowed_ev_keys = set(EVIDENCE_SCHEMA.keys())
         for ev_idx, ev in enumerate(evidence):
             if not isinstance(ev, dict):
                 raise PrivacyBoundaryError(f"Finding #{idx} evidence #{ev_idx} must be an object")
             ev_keys = set(ev.keys())
-            ev_extra = sorted(ev_keys - ALLOWED_EVIDENCE_KEYS)
+            ev_extra = sorted(ev_keys - allowed_ev_keys)
             if ev_extra:
                 raise PrivacyBoundaryError(
                     f"Finding #{idx} evidence #{ev_idx} has unexpected fields: {ev_extra}"
                 )
-            ev_missing = sorted(ALLOWED_EVIDENCE_KEYS - ev_keys)
+            ev_missing = sorted(allowed_ev_keys - ev_keys)
             if ev_missing:
                 raise PrivacyBoundaryError(
                     f"Finding #{idx} evidence #{ev_idx} missing required fields: {ev_missing}"
+                )
+            for ev_field, ev_type in EVIDENCE_SCHEMA.items():
+                if not _matches_type(ev[ev_field], ev_type):
+                    raise PrivacyBoundaryError(
+                        f"Finding #{idx} evidence #{ev_idx}.{ev_field} must be {ev_type}"
+                    )
+            if ev["role"] not in ALLOWED_EVIDENCE_ROLES:
+                raise PrivacyBoundaryError(
+                    f"Finding #{idx} evidence #{ev_idx}.role must be 'flagged' or 'baseline'"
                 )
 
     skipped = payload["skipped_checks"]
@@ -200,6 +246,11 @@ def validate_findings_payload(payload: object) -> dict:
             raise PrivacyBoundaryError(
                 f"Skipped check #{idx} fields {sorted(s_keys)} do not match contract"
             )
+        for s_field in ALLOWED_SKIPPED_KEYS:
+            if not isinstance(item[s_field], str) or not item[s_field].strip():
+                raise PrivacyBoundaryError(
+                    f"Skipped check #{idx}.{s_field} must be a non-empty string"
+                )
 
     return payload
 
@@ -221,7 +272,11 @@ def load_validated_findings(path: Path) -> dict:
 
 
 def generate_board_prompt(payload: dict) -> str:
-    """Generate a self-contained volunteer-board briefing prompt from validated findings JSON."""
+    """Generate a self-contained volunteer-board briefing prompt from validated findings JSON.
+
+    Note: Structured findings contain vendor names, dates, invoice IDs, and amounts from flagged
+    rows (this is structured findings-only scoping, not anonymization).
+    """
     validated = validate_findings_payload(payload)
     findings_json = json.dumps(validated, indent=2, ensure_ascii=False)
 

@@ -7,6 +7,9 @@ import hashlib
 from pathlib import Path
 import tomllib
 
+DEFAULT_FUNDS: tuple[str, ...] = ("operating", "reserve")
+DEFAULT_RESTRICTED_FUND: str = "reserve"
+
 
 class ConfigError(ValueError):
     """Raised when a policy TOML file is missing required keys or has invalid values."""
@@ -18,12 +21,14 @@ class AuditPolicy:
     version: str
     currency: str
     categories: frozenset[str]
+    funds: frozenset[str]
     approval_threshold_cents: int
     approval_exempt_categories: frozenset[str]
     duplicate_window_days: int
     split_window_days: int
     split_fallback_to_category: bool
     split_fallback_exclude_categories: frozenset[str]
+    reserve_fund: str
     reserve_allowed_categories: frozenset[str]
     fee_spike_category: str
     fee_spike_baseline_months: int
@@ -90,6 +95,22 @@ def load_policy(path: Path) -> AuditPolicy:
         raise ConfigError("Policy [policy] requires non-empty name, version, and currency")
 
     categories = _require_str_list(policy_sec, "categories", "policy")
+    if "funds" in policy_sec:
+        funds = _require_str_list(policy_sec, "funds", "policy")
+        if not funds:
+            raise ConfigError("Policy [policy].funds must not be empty")
+    else:
+        funds = frozenset(DEFAULT_FUNDS)
+
+    reserve_fund = reserve_sec.get("fund", DEFAULT_RESTRICTED_FUND)
+    if not isinstance(reserve_fund, str) or not reserve_fund.strip():
+        raise ConfigError("Policy [reserve].fund must be a non-empty string")
+    reserve_fund = reserve_fund.strip()
+    if reserve_fund not in funds:
+        raise ConfigError(
+            f"Policy [reserve].fund {reserve_fund!r} is not listed in [policy].funds: {sorted(funds)}"
+        )
+
     approval_exempt = _require_str_list(approval_sec, "exempt_categories", "approval")
     reserve_allowed = _require_str_list(reserve_sec, "allowed_categories", "reserve")
     round_exclude = _require_str_list(round_sec, "exclude_categories", "round_repeat")
@@ -124,12 +145,14 @@ def load_policy(path: Path) -> AuditPolicy:
         version=version.strip(),
         currency=currency.strip(),
         categories=categories,
+        funds=funds,
         approval_threshold_cents=_require_pos_int(approval_sec, "threshold_cents", "approval"),
         approval_exempt_categories=approval_exempt,
         duplicate_window_days=_require_pos_int(dup_sec, "window_days", "duplicate"),
         split_window_days=_require_pos_int(split_sec, "window_days", "split"),
         split_fallback_to_category=fallback_to_category,
         split_fallback_exclude_categories=split_fallback_exclude,
+        reserve_fund=reserve_fund,
         reserve_allowed_categories=reserve_allowed,
         fee_spike_category=fee_category,
         fee_spike_baseline_months=_require_pos_int(fee_sec, "baseline_months", "fee_spike"),

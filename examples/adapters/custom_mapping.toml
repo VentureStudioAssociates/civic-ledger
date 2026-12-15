@@ -1,0 +1,19 @@
+# Example declarative column, category, and fund override for a custom QuickBooks export.
+# Licensed under CC BY 4.0 (see LICENSE-DOCS).
+
+[mapping]
+profile = "quickbooks"
+
+[columns]
+vendor = "Supplier Name"
+invoice_id = "Document Number"
+amount = "Net Amount"
+fund = "Department"
+
+[categories]
+"6100 Grounds Services" = "landscaping"
+"7200 Roof Restoration" = "capital_repair"
+
+[funds]
+"Replacement Savings" = "reserve"
+"General Checking" = "operating"

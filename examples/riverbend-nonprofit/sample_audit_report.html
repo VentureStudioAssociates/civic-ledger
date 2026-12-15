@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-xog5OBK3gCjK3tiioJT7tq4W+NGXktaR+UiCWdmOHyA='; script-src 'sha256-877tXzZcq1j6scOMCt6BHFZD8VyDYaRU4fxNCLE8znA='; img-src 'none'; connect-src 'none'; font-src 'none'; frame-ancestors 'none'; base-uri 'none';">
+<title>Civic Ledger Board Review Report</title>
+<style>:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --border: #cbd5e1;
+  --text: #0f172a;
+  --muted: #475569;
+  --accent: #1d4ed8;
+  --accent-soft: #eff6ff;
+  --warn-bg: #fffbeb;
+  --warn-border: #f59e0b;
+  --ok: #15803d;
+  --follow: #b45309;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+.container { max-width: 1080px; margin: 0 auto; padding: 24px 20px 64px; }
+.banner {
+  background: #1e293b;
+  color: #f8fafc;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  margin-bottom: 18px;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+h1 { margin: 0 0 6px; font-size: 1.75rem; }
+.subtitle { color: var(--muted); margin: 0 0 18px; }
+.notice {
+  background: var(--warn-bg);
+  border-left: 4px solid var(--warn-border);
+  padding: 12px 16px;
+  border-radius: 6px;
+  margin-bottom: 20px;
+  font-size: 0.94rem;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.metric {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+}
+.metric .label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.metric .value { font-size: 1.5rem; font-weight: 700; margin-top: 4px; }
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 16px;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+button, .file-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  padding: 7px 12px;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  cursor: pointer;
+  font-weight: 500;
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.status-msg { font-size: 0.875rem; color: var(--muted); margin-left: auto; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px;
+  margin-bottom: 16px;
+  page-break-inside: avoid;
+}
+.card-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.badge {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.question { font-weight: 600; margin: 10px 0 6px; }
+.doc-hint { font-size: 0.88rem; color: var(--muted); margin: 0 0 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin: 10px 0 14px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #e2e8f0; }
+th { background: #f1f5f9; font-weight: 600; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.review-box {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.radios { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.9rem; }
+.radios label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+textarea.notes {
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.88rem;
+}
+details.tech {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-top: 24px;
+}
+details.tech summary { cursor: pointer; font-weight: 600; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.86em; }
+.hidden { display: none !important; }
+@media print {
+  body { background: #fff; }
+  .no-print { display: none !important; }
+  .card { border-color: #94a3b8; box-shadow: none; }
+  textarea.notes { border: 1px solid #94a3b8; }
+}</style>
+</head>
+<body>
+<div class="container">
+<div class="banner"><span><strong>CONFIDENTIAL — INTERNAL BOARD REVIEW</strong></span><span>100% Offline &middot; Deterministic &middot; Zero External Requests</span></div>
+<h1>Civic Ledger Self-Audit Board Packet</h1>
+<p class="subtitle">Policy: <code>riverbend-nonprofit-default</code> (v0.2) &middot; Engine v0.2.0</p>
+<div class="notice"><strong>Review prompts, never accusations:</strong> Every item below was flagged by transparent, deterministic rules with zero AI arithmetic. Verify original invoices, bank statements, and board minutes before drawing conclusions. Transaction descriptions are omitted from this packet by default.</div>
+<div class="metrics"><div class="metric"><div class="label">Rows Checked</div><div class="value">60</div></div><div class="metric"><div class="label">Findings Flagged</div><div class="value">5</div></div><div class="metric"><div class="label">Skipped Checks</div><div class="value">0</div></div><div class="metric"><div class="label">Reviewed</div><div class="value" id="cl-reviewed-count">0 / 5</div></div></div>
+<div class="toolbar no-print"><button type="button" class="primary" id="cl-export">Export review notes</button><button type="button" id="cl-import-btn">Import review notes</button><input type="file" id="cl-import-input" accept=".json,application/json" class="hidden"><button type="button" id="cl-print">Print board packet</button><span class="status-msg" id="cl-status">Review state stays in memory until exported.</span></div>
+<div class="filters no-print"><button type="button" class="active" data-filter-rule="ALL">All rules</button><button type="button" data-filter-rule="DUP_INVOICE">Duplicate Invoice (1)</button><button type="button" data-filter-rule="SPLIT_THRESHOLD">Split Below Approval Threshold (1)</button><button type="button" data-filter-rule="RESERVE_DRIFT">Restricted / Reserve Fund Drift (1)</button><button type="button" data-filter-rule="FEE_SPIKE">Management Fee Spike (1)</button><button type="button" data-filter-rule="MISSING_APPROVAL">Missing Board Approval (1)</button></div>
+<div class="filters no-print"><button type="button" class="active" data-filter-status="ALL">All statuses</button><button type="button" data-filter-status="unreviewed">Unreviewed</button><button type="button" data-filter-status="verified">Verified</button><button type="button" data-filter-status="needs_follow_up">Needs follow-up</button><button type="button" data-filter-status="explained">Explained</button></div>
+<h2>Summary by Rule</h2>
+<table><thead><tr><th>Rule</th><th class="num">Findings</th><th>Status</th></tr></thead><tbody><tr><td><code>DUP_INVOICE</code> — Duplicate Invoice</td><td class="num">1</td><td>Needs review</td></tr><tr><td><code>SPLIT_THRESHOLD</code> — Split Below Approval Threshold</td><td class="num">1</td><td>Needs review</td></tr><tr><td><code>RESERVE_DRIFT</code> — Restricted / Reserve Fund Drift</td><td class="num">1</td><td>Needs review</td></tr><tr><td><code>FEE_SPIKE</code> — Management Fee Spike</td><td class="num">1</td><td>Needs review</td></tr><tr><td><code>MISSING_APPROVAL</code> — Missing Board Approval</td><td class="num">1</td><td>Needs review</td></tr><tr><td><code>ROUND_NUMBER_REPEAT</code> — Repeated Round-Dollar Payments</td><td class="num">0</td><td>No findings</td></tr></tbody></table>
+<h2>Findings for Board Review</h2>
+<section class="card" data-finding-id="DUP_INVOICE-NP0015-NP0019" data-rule-id="DUP_INVOICE"><div class="card-head"><div><strong>1. Duplicate Invoice</strong> <code>DUP_INVOICE-NP0015-NP0019</code></div><span class="badge">DUP_INVOICE</span></div><p>2 positive expenses for Valley Harvest Foods share invoice &#x27;VHF-2025-44&#x27; and exact amount $780.00 within 11 days (policy window: 90 days).</p><p class="question">Board question: Was this invoice paid more than once, or was a vendor credit/refund issued?</p><p class="doc-hint"><strong>Document to pull:</strong> Original vendor invoice, check images or ACH receipts, and any vendor credit memo.</p><table><thead><tr><th class="num">CSV Line</th><th>Role</th><th>Tx ID</th><th>Date</th><th>Vendor</th><th>Invoice</th><th class="num">Amount</th><th>Fund</th><th>Category</th></tr></thead><tbody><tr><td class="num">16</td><td>flagged</td><td><code>NP0015</code></td><td>2025-02-14</td><td>Valley Harvest Foods</td><td>VHF-2025-44</td><td class="num">$780.00</td><td>restricted_grant</td><td><code>food_purchase</code></td></tr><tr><td class="num">20</td><td>flagged</td><td><code>NP0019</code></td><td>2025-02-25</td><td>valley harvest  foods</td><td>vhf-2025-44</td><td class="num">$780.00</td><td>restricted_grant</td><td><code>food_purchase</code></td></tr></tbody></table><div class="review-box"><div class="radios"><label><input type="radio" name="disp-DUP_INVOICE-NP0015-NP0019" value="unreviewed" checked> Unreviewed</label><label><input type="radio" name="disp-DUP_INVOICE-NP0015-NP0019" value="verified"> Verified</label><label><input type="radio" name="disp-DUP_INVOICE-NP0015-NP0019" value="needs_follow_up"> Needs follow-up</label><label><input type="radio" name="disp-DUP_INVOICE-NP0015-NP0019" value="explained"> Explained</label></div><textarea class="notes" aria-label="Review notes for DUP_INVOICE-NP0015-NP0019" placeholder="Optional board review note (kept in memory until exported)..."></textarea></div></section><section class="card" data-finding-id="SPLIT_THRESHOLD-NP0025-NP0027" data-rule-id="SPLIT_THRESHOLD"><div class="card-head"><div><strong>2. Split Below Approval Threshold</strong> <code>SPLIT_THRESHOLD-NP0025-NP0027</code></div><span class="badge">SPLIT_THRESHOLD</span></div><p>2 unapproved sub-threshold expenses for ColdChain Commercial (project &#x27;PRJ-FREEZER&#x27;) within 3 days total $1,200.00, meeting or exceeding the $1,000.00 board approval threshold.</p><p class="question">Board question: Were these related invoices for a single job split below the approval threshold, or were they independently authorized?</p><p class="doc-hint"><strong>Document to pull:</strong> Work order or contract scope, both vendor invoices, and board authorization minutes.</p><table><thead><tr><th class="num">CSV Line</th><th>Role</th><th>Tx ID</th><th>Date</th><th>Vendor</th><th>Invoice</th><th class="num">Amount</th><th>Fund</th><th>Category</th></tr></thead><tbody><tr><td class="num">26</td><td>flagged</td><td><code>NP0025</code></td><td>2025-03-11</td><td>ColdChain Commercial</td><td>CC-311</td><td class="num">$620.00</td><td>operating</td><td><code>general_operations</code></td></tr><tr><td class="num">28</td><td>flagged</td><td><code>NP0027</code></td><td>2025-03-14</td><td>ColdChain Commercial</td><td>CC-314</td><td class="num">$580.00</td><td>operating</td><td><code>general_operations</code></td></tr></tbody></table><div class="review-box"><div class="radios"><label><input type="radio" name="disp-SPLIT_THRESHOLD-NP0025-NP0027" value="unreviewed" checked> Unreviewed</label><label><input type="radio" name="disp-SPLIT_THRESHOLD-NP0025-NP0027" value="verified"> Verified</label><label><input type="radio" name="disp-SPLIT_THRESHOLD-NP0025-NP0027" value="needs_follow_up"> Needs follow-up</label><label><input type="radio" name="disp-SPLIT_THRESHOLD-NP0025-NP0027" value="explained"> Explained</label></div><textarea class="notes" aria-label="Review notes for SPLIT_THRESHOLD-NP0025-NP0027" placeholder="Optional board review note (kept in memory until exported)..."></textarea></div></section><section class="card" data-finding-id="RESERVE_DRIFT-NP0049" data-rule-id="RESERVE_DRIFT"><div class="card-head"><div><strong>3. Restricted / Reserve Fund Drift</strong> <code>RESERVE_DRIFT-NP0049</code></div><span class="badge">RESERVE_DRIFT</span></div><p>Restricted grant fund disbursement of $640.00 to Riverbend Office Supply is categorized as &#x27;administrative&#x27;, outside configured restricted grant categories (distribution, food_purchase).</p><p class="question">Board question: Was this restricted grant-fund payment authorized for &#x27;administrative&#x27;, or was it misclassified from the operating fund?</p><p class="doc-hint"><strong>Document to pull:</strong> Vendor invoice, fund transfer resolution, and reserve/restricted-fund policy.</p><table><thead><tr><th class="num">CSV Line</th><th>Role</th><th>Tx ID</th><th>Date</th><th>Vendor</th><th>Invoice</th><th class="num">Amount</th><th>Fund</th><th>Category</th></tr></thead><tbody><tr><td class="num">50</td><td>flagged</td><td><code>NP0049</code></td><td>2025-05-19</td><td>Riverbend Office Supply</td><td>ROS-GRANT-01</td><td class="num">$640.00</td><td>restricted_grant</td><td><code>administrative</code></td></tr></tbody></table><div class="review-box"><div class="radios"><label><input type="radio" name="disp-RESERVE_DRIFT-NP0049" value="unreviewed" checked> Unreviewed</label><label><input type="radio" name="disp-RESERVE_DRIFT-NP0049" value="verified"> Verified</label><label><input type="radio" name="disp-RESERVE_DRIFT-NP0049" value="needs_follow_up"> Needs follow-up</label><label><input type="radio" name="disp-RESERVE_DRIFT-NP0049" value="explained"> Explained</label></div><textarea class="notes" aria-label="Review notes for RESERVE_DRIFT-NP0049" placeholder="Optional board review note (kept in memory until exported)..."></textarea></div></section><section class="card" data-finding-id="FEE_SPIKE-NP0033" data-rule-id="FEE_SPIKE"><div class="card-head"><div><strong>4. Management Fee Spike</strong> <code>FEE_SPIKE-NP0033</code></div><span class="badge">FEE_SPIKE</span></div><p>Monthly fiscal_sponsor_fee to Civic Fiscal Partners rose to $625.00, up $225.00 (56.2%) over the prior 3-month median of $400.00 (policy threshold: &gt;25% and &gt;= $100.00).</p><p class="question">Board question: Does the management contract or a board resolution authorize this fee increase?</p><p class="doc-hint"><strong>Document to pull:</strong> Current management agreement, fee schedule addendum, and board approval minutes.</p><table><thead><tr><th class="num">CSV Line</th><th>Role</th><th>Tx ID</th><th>Date</th><th>Vendor</th><th>Invoice</th><th class="num">Amount</th><th>Fund</th><th>Category</th></tr></thead><tbody><tr><td class="num">4</td><td>baseline</td><td><code>NP0003</code></td><td>2025-01-03</td><td>Civic Fiscal Partners</td><td>CFP-01</td><td class="num">$400.00</td><td>operating</td><td><code>fiscal_sponsor_fee</code></td></tr><tr><td class="num">12</td><td>baseline</td><td><code>NP0011</code></td><td>2025-02-03</td><td>Civic Fiscal Partners</td><td>CFP-02</td><td class="num">$400.00</td><td>operating</td><td><code>fiscal_sponsor_fee</code></td></tr><tr><td class="num">23</td><td>baseline</td><td><code>NP0022</code></td><td>2025-03-03</td><td>Civic Fiscal Partners</td><td>CFP-03</td><td class="num">$400.00</td><td>operating</td><td><code>fiscal_sponsor_fee</code></td></tr><tr><td class="num">34</td><td>flagged</td><td><code>NP0033</code></td><td>2025-04-03</td><td>Civic Fiscal Partners</td><td>CFP-04</td><td class="num">$625.00</td><td>operating</td><td><code>fiscal_sponsor_fee</code></td></tr></tbody></table><div class="review-box"><div class="radios"><label><input type="radio" name="disp-FEE_SPIKE-NP0033" value="unreviewed" checked> Unreviewed</label><label><input type="radio" name="disp-FEE_SPIKE-NP0033" value="verified"> Verified</label><label><input type="radio" name="disp-FEE_SPIKE-NP0033" value="needs_follow_up"> Needs follow-up</label><label><input type="radio" name="disp-FEE_SPIKE-NP0033" value="explained"> Explained</label></div><textarea class="notes" aria-label="Review notes for FEE_SPIKE-NP0033" placeholder="Optional board review note (kept in memory until exported)..."></textarea></div></section><section class="card" data-finding-id="MISSING_APPROVAL-NP0053" data-rule-id="MISSING_APPROVAL"><div class="card-head"><div><strong>5. Missing Board Approval</strong> <code>MISSING_APPROVAL-NP0053</code></div><span class="badge">MISSING_APPROVAL</span></div><p>Expense of $1,450.00 to Midwest Shelving Co meets or exceeds the $1,000.00 board approval threshold with no approval_id recorded.</p><p class="question">Board question: Can the board locate meeting minutes or written authorization for this payment?</p><p class="doc-hint"><strong>Document to pull:</strong> Signed contract or vendor invoice and board meeting minutes authorizing disbursement.</p><table><thead><tr><th class="num">CSV Line</th><th>Role</th><th>Tx ID</th><th>Date</th><th>Vendor</th><th>Invoice</th><th class="num">Amount</th><th>Fund</th><th>Category</th></tr></thead><tbody><tr><td class="num">54</td><td>flagged</td><td><code>NP0053</code></td><td>2025-06-04</td><td>Midwest Shelving Co</td><td>MSC-604</td><td class="num">$1,450.00</td><td>operating</td><td><code>general_operations</code></td></tr></tbody></table><div class="review-box"><div class="radios"><label><input type="radio" name="disp-MISSING_APPROVAL-NP0053" value="unreviewed" checked> Unreviewed</label><label><input type="radio" name="disp-MISSING_APPROVAL-NP0053" value="verified"> Verified</label><label><input type="radio" name="disp-MISSING_APPROVAL-NP0053" value="needs_follow_up"> Needs follow-up</label><label><input type="radio" name="disp-MISSING_APPROVAL-NP0053" value="explained"> Explained</label></div><textarea class="notes" aria-label="Review notes for MISSING_APPROVAL-NP0053" placeholder="Optional board review note (kept in memory until exported)..."></textarea></div></section><details class="tech"><summary>Technical Provenance &amp; Skipped Checks</summary><p><strong>Ledger SHA-256:</strong> <code>e05905661479be609655a23cd02b16dad694eedaddb0665f6ad51deb6b68ac89</code></p><p><strong>Policy SHA-256:</strong> <code>6334af82524ee9fc06c58adb743baec68dd8ced8d4450efa0714137fdbb56247</code></p><p><strong>Findings JSON SHA-256:</strong> <code>041ce027ca58d8ea34855a01878bbbb2cfbd5eada3a25e6dddd3a46ac6de8d6c</code></p><h3>Skipped Checks</h3><p>None.</p></details>
+</div>
+<script type="application/json" id="cl-meta">{"findings_sha256":"041ce027ca58d8ea34855a01878bbbb2cfbd5eada3a25e6dddd3a46ac6de8d6c","ledger_sha256":"e05905661479be609655a23cd02b16dad694eedaddb0665f6ad51deb6b68ac89","policy_sha256":"6334af82524ee9fc06c58adb743baec68dd8ced8d4450efa0714137fdbb56247","finding_ids":["DUP_INVOICE-NP0015-NP0019","SPLIT_THRESHOLD-NP0025-NP0027","RESERVE_DRIFT-NP0049","FEE_SPIKE-NP0033","MISSING_APPROVAL-NP0053"]}</script>
+<script>(function () {
+  const metaEl = document.getElementById("cl-meta");
+  const meta = JSON.parse(metaEl.textContent);
+  const VALID_DISPOSITIONS = new Set(["unreviewed", "verified", "needs_follow_up", "explained"]);
+  const validIds = new Set(meta.finding_ids);
+  const state = {};
+  meta.finding_ids.forEach((id) => {
+    state[id] = { disposition: "unreviewed", notes: "" };
+  });
+
+  let dirty = false;
+  let activeRule = "ALL";
+  let activeStatus = "ALL";
+
+  const statusEl = document.getElementById("cl-status");
+  const reviewedEl = document.getElementById("cl-reviewed-count");
+
+  function setStatus(msg) {
+    statusEl.textContent = msg;
+  }
+
+  function updateSummary() {
+    let reviewed = 0;
+    meta.finding_ids.forEach((id) => {
+      if (state[id].disposition !== "unreviewed") reviewed += 1;
+    });
+    reviewedEl.textContent = reviewed + " / " + meta.finding_ids.length;
+  }
+
+  function applyFilters() {
+    document.querySelectorAll(".card[data-finding-id]").forEach((card) => {
+      const id = card.getAttribute("data-finding-id");
+      const rule = card.getAttribute("data-rule-id");
+      const disp = state[id].disposition;
+      const ruleOk = activeRule === "ALL" || rule === activeRule;
+      const statusOk = activeStatus === "ALL" || disp === activeStatus;
+      card.classList.toggle("hidden", !(ruleOk && statusOk));
+    });
+  }
+
+  document.querySelectorAll(".card[data-finding-id]").forEach((card) => {
+    const id = card.getAttribute("data-finding-id");
+    card.querySelectorAll('input[type="radio"]').forEach((radio) => {
+      radio.addEventListener("change", () => {
+        if (radio.checked && VALID_DISPOSITIONS.has(radio.value)) {
+          state[id].disposition = radio.value;
+          dirty = true;
+          updateSummary();
+          applyFilters();
+          setStatus("Unsaved review changes in memory (export review notes to save).");
+        }
+      });
+    });
+    const ta = card.querySelector("textarea.notes");
+    if (ta) {
+      ta.addEventListener("input", () => {
+        state[id].notes = ta.value;
+        dirty = true;
+        setStatus("Unsaved review changes in memory (export review notes to save).");
+      });
+    }
+  });
+
+  document.querySelectorAll("[data-filter-rule]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeRule = btn.getAttribute("data-filter-rule");
+      document.querySelectorAll("[data-filter-rule]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      applyFilters();
+    });
+  });
+
+  document.querySelectorAll("[data-filter-status]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeStatus = btn.getAttribute("data-filter-status");
+      document.querySelectorAll("[data-filter-status]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      applyFilters();
+    });
+  });
+
+  document.getElementById("cl-export").addEventListener("click", () => {
+    const payload = {
+      review_schema_version: "0.2",
+      findings_sha256: meta.findings_sha256,
+      ledger_sha256: meta.ledger_sha256,
+      policy_sha256: meta.policy_sha256,
+      dispositions: meta.finding_ids.map((id) => ({
+        finding_id: id,
+        disposition: state[id].disposition,
+        notes: state[id].notes
+      }))
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2) + "\n"], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "review_notes.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    dirty = false;
+    setStatus("Exported review_notes.json (bound to this report's SHA-256 hashes).");
+  });
+
+  const fileInput = document.getElementById("cl-import-input");
+  document.getElementById("cl-import-btn").addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files && fileInput.files[0];
+    fileInput.value = "";
+    if (!file) return;
+    if (file.size > 1048576) {
+      setStatus("Import rejected: review notes file exceeds 1 MB limit.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const doc = JSON.parse(String(reader.result || ""));
+        if (!doc || typeof doc !== "object" || doc.review_schema_version !== "0.2") {
+          throw new Error("unsupported review_schema_version");
+        }
+        if (
+          doc.findings_sha256 !== meta.findings_sha256 ||
+          doc.ledger_sha256 !== meta.ledger_sha256 ||
+          doc.policy_sha256 !== meta.policy_sha256
+        ) {
+          throw new Error("report SHA-256 hash mismatch (notes belong to a different audit run)");
+        }
+        if (!Array.isArray(doc.dispositions)) {
+          throw new Error("missing dispositions array");
+        }
+        const seen = new Set();
+        const nextState = {};
+        doc.dispositions.forEach((entry) => {
+          if (!entry || typeof entry !== "object") throw new Error("invalid disposition entry");
+          const fid = entry.finding_id;
+          if (typeof fid !== "string" || !validIds.has(fid)) throw new Error("unknown finding_id: " + fid);
+          if (seen.has(fid)) throw new Error("duplicate finding_id: " + fid);
+          seen.add(fid);
+          if (!VALID_DISPOSITIONS.has(entry.disposition)) throw new Error("invalid disposition: " + entry.disposition);
+          if (typeof entry.notes !== "string") throw new Error("notes must be plain text");
+          nextState[fid] = { disposition: entry.disposition, notes: entry.notes };
+        });
+        meta.finding_ids.forEach((fid) => {
+          state[fid] = nextState[fid] || { disposition: "unreviewed", notes: "" };
+          const card = document.querySelector('.card[data-finding-id="' + fid + '"]');
+          if (!card) return;
+          card.querySelectorAll('input[type="radio"]').forEach((r) => {
+            r.checked = r.value === state[fid].disposition;
+          });
+          const ta = card.querySelector("textarea.notes");
+          if (ta) ta.value = state[fid].notes;
+        });
+        dirty = false;
+        updateSummary();
+        applyFilters();
+        setStatus("Imported " + seen.size + " verified review notes.");
+      } catch (err) {
+        setStatus("Import rejected: " + err.message);
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  document.getElementById("cl-print").addEventListener("click", () => window.print());
+
+  window.addEventListener("beforeunload", (ev) => {
+    if (dirty) {
+      ev.preventDefault();
+      ev.returnValue = "";
+    }
+  });
+
+  updateSummary();
+})();</script>
+</body>
+</html>

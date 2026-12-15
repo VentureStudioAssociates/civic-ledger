@@ -262,9 +262,11 @@ def _check_split_threshold(
 def _check_reserve_drift(txs: tuple[Transaction, ...], policy: AuditPolicy) -> list[Finding]:
     findings: list[Finding] = []
     allowed_sorted = sorted(policy.reserve_allowed_categories)
+    target_fund = policy.reserve_fund
+    fund_label = target_fund.replace("_", " ")
 
     for tx in sorted(txs, key=lambda t: (t.date, t.transaction_id)):
-        if tx.amount_cents <= 0 or tx.fund != "reserve":
+        if tx.amount_cents <= 0 or tx.fund != target_fund:
             continue
         if tx.category == "internal_transfer":
             continue
@@ -277,9 +279,9 @@ def _check_reserve_drift(txs: tuple[Transaction, ...], policy: AuditPolicy) -> l
                 rule_id="RESERVE_DRIFT",
                 severity="review",
                 rationale=(
-                    f"Reserve fund disbursement of {format_cents(tx.amount_cents)} to "
+                    f"{fund_label.capitalize()} fund disbursement of {format_cents(tx.amount_cents)} to "
                     f"{tx.vendor} is categorized as {tx.category!r}, outside configured "
-                    f"reserve categories ({', '.join(allowed_sorted)})."
+                    f"{fund_label} categories ({', '.join(allowed_sorted)})."
                 ),
                 calculation={
                     "amount_cents": tx.amount_cents,
@@ -288,8 +290,8 @@ def _check_reserve_drift(txs: tuple[Transaction, ...], policy: AuditPolicy) -> l
                 },
                 evidence=(_evidence_from_tx(tx),),
                 review_question=(
-                    "Was this reserve-fund payment authorized for an operating expense, "
-                    "or was it misclassified from the operating fund?"
+                    f"Was this {fund_label}-fund payment authorized for {tx.category!r}, "
+                    f"or was it misclassified from the operating fund?"
                 ),
             )
         )

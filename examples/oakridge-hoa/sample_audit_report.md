@@ -6,7 +6,7 @@
 
 | Field | Value |
 |---|---|
-| Engine | `civic-ledger` v0.1.0 (schema 0.1) |
+| Engine | `civic-ledger` v0.2.0 (schema 0.1) |
 | Policy | `oakridge-hoa-default` (v0.1) |
 | Rows Checked | 288 |
 | Findings Flagged | 8 |
@@ -64,7 +64,7 @@
 
 **Rationale:** Reserve fund disbursement of $1,950.00 to Greenleaf Grounds is categorized as 'landscaping', outside configured reserve categories (capital_repair, capital_replacement, reserve_study).
 
-**Review question:** Was this reserve-fund payment authorized for an operating expense, or was it misclassified from the operating fund?
+**Review question:** Was this reserve-fund payment authorized for 'landscaping', or was it misclassified from the operating fund?
 
 | CSV Line | Role | Tx ID | Date | Vendor | Invoice | Amount | Fund | Category | Description |
 |---:|---|---|---|---|---|---:|---|---|---|

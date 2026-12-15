@@ -81,3 +81,9 @@ def test_explain_rejects_unexpected_fields(tmp_path: Path) -> None:
     missing_approval["calculation"]["observed_cents"] = ["RAW_ROW"]
     with pytest.raises(PrivacyBoundaryError, match="observed_cents must be int"):
         generate_board_prompt(tampered_type)
+
+    # Injecting nested object inside allowed evidence.description must be rejected
+    tampered_desc = json.loads((out_dir / "audit_findings.json").read_text(encoding="utf-8"))
+    tampered_desc["findings"][0]["evidence"][0]["description"] = {"raw_rows": ["secret"]}
+    with pytest.raises(PrivacyBoundaryError, match="description must be str"):
+        generate_board_prompt(tampered_desc)
