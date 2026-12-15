@@ -33,3 +33,32 @@ def test_appfolio_sample_normalizes_and_audits(tmp_path: Path) -> None:
     result = run_audit(ledger, DEFAULT_POLICY)
     rule_ids = {f.rule_id for f in result.findings}
     assert rule_ids == {"RESERVE_DRIFT", "ROUND_NUMBER_REPEAT"}
+
+
+def test_quickbooks_payment_special_assessment_is_receipt(tmp_path: Path) -> None:
+    src = tmp_path / "qb_receipt.csv"
+    src.write_text(
+        "Date,Transaction Type,Num,Name,Memo/Description,Account,Amount,Class\n"
+        "06/01/2025,Payment,,Unit 12 Owner,Special Assessment,4020 Special Assessment,3000.00,Operating\n",
+        encoding="utf-8",
+    )
+    out = tmp_path / "qb_out.csv"
+    normalize_export(src, out, profile="quickbooks")
+    ledger = load_ledger(out, DEFAULT_POLICY)
+    assert ledger.transactions[0].amount_cents == -300000
+    assert run_audit(ledger, DEFAULT_POLICY).findings == ()
+
+
+def test_appfolio_account_priority_over_memo_keywords(tmp_path: Path) -> None:
+    src = tmp_path / "af_cap.csv"
+    src.write_text(
+        "Date,Account,Property,Reference,Payee / Payer,Description / Memo,Debit,Credit,Class / Fund,Transaction Type\n"
+        "2025-07-01,7100 Capital Repair,Oakridge HOA,INV-9,Pipe Pros,Water main replacement BD-2025-11,4500.00,,Reserve Fund,Check\n",
+        encoding="utf-8",
+    )
+    out = tmp_path / "af_out.csv"
+    normalize_export(src, out, profile="appfolio")
+    ledger = load_ledger(out, DEFAULT_POLICY)
+    assert ledger.transactions[0].category == "capital_repair"
+    assert ledger.transactions[0].fund == "reserve"
+    assert run_audit(ledger, DEFAULT_POLICY).findings == ()

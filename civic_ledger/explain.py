@@ -53,6 +53,39 @@ ALLOWED_EVIDENCE_KEYS: frozenset[str] = frozenset(
 
 ALLOWED_SKIPPED_KEYS: frozenset[str] = frozenset({"rule_id", "scope", "reason"})
 
+ALLOWED_CALCULATION_KEYS: dict[str, frozenset[str]] = {
+    "DUP_INVOICE": frozenset({"count", "amount_cents", "span_days", "window_days"}),
+    "SPLIT_THRESHOLD": frozenset(
+        {"count", "total_cents", "threshold_cents", "span_days", "window_days", "grouping_basis"}
+    ),
+    "RESERVE_DRIFT": frozenset({"amount_cents", "observed_category", "allowed_categories"}),
+    "FEE_SPIKE": frozenset(
+        {
+            "observed_cents",
+            "baseline_median_cents",
+            "increase_cents",
+            "increase_percent_observed",
+            "threshold_percent",
+            "minimum_increase_cents",
+            "baseline_months",
+        }
+    ),
+    "MISSING_APPROVAL": frozenset({"observed_cents", "threshold_cents"}),
+    "ROUND_NUMBER_REPEAT": frozenset(
+        {"count", "amount_cents", "total_cents", "span_days", "window_days", "minimum_count"}
+    ),
+}
+
+
+def _is_safe_calc_value(value: object) -> bool:
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, (int, float, str)):
+        return True
+    if isinstance(value, list) and all(isinstance(item, str) for item in value):
+        return True
+    return False
+
 
 class PrivacyBoundaryError(ValueError):
     """Raised when input to `explain` is not a strictly validated findings JSON document."""
@@ -97,6 +130,21 @@ def validate_findings_payload(payload: object) -> dict:
             raise PrivacyBoundaryError(f"Finding #{idx} missing required fields: {f_missing}")
         if finding["rule_id"] not in valid_rules:
             raise PrivacyBoundaryError(f"Finding #{idx} has unknown rule_id {finding['rule_id']!r}")
+
+        calc = finding["calculation"]
+        if not isinstance(calc, dict):
+            raise PrivacyBoundaryError(f"Finding #{idx} calculation must be a JSON object")
+        allowed_calc = ALLOWED_CALCULATION_KEYS[finding["rule_id"]]
+        calc_extra = sorted(set(calc.keys()) - allowed_calc)
+        if calc_extra:
+            raise PrivacyBoundaryError(
+                f"Finding #{idx} calculation has unexpected fields (privacy boundary): {calc_extra}"
+            )
+        for c_key, c_val in calc.items():
+            if not _is_safe_calc_value(c_val):
+                raise PrivacyBoundaryError(
+                    f"Finding #{idx} calculation.{c_key} has unsupported value type"
+                )
 
         evidence = finding["evidence"]
         if not isinstance(evidence, list) or not evidence:

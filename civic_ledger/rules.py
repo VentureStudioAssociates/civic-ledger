@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import timedelta
-import statistics
 
 from civic_ledger.config import AuditPolicy
 from civic_ledger.ledger import LoadedLedger, Transaction, format_cents
@@ -372,20 +371,33 @@ def _check_fee_spike(
                 continue
 
             current_tx = current_txs[0]
-            baseline_amounts = [b.amount_cents for b in baseline_txs]
-            median_val = statistics.median(baseline_amounts)
-            median_cents = int(round(median_val))
-            increase_cents = current_tx.amount_cents - median_cents
+            baseline_amounts = sorted(b.amount_cents for b in baseline_txs)
+            n = len(baseline_amounts)
+            if n % 2 == 1:
+                median_twice_cents = 2 * baseline_amounts[n // 2]
+            else:
+                median_twice_cents = baseline_amounts[n // 2 - 1] + baseline_amounts[n // 2]
 
-            # Exact integer comparison: observed * 100 > median * (100 + increase_percent)
+            # Exact doubled-integer comparisons avoid float/banker's rounding on even baselines.
             exceeds_pct = (
-                current_tx.amount_cents * 100
-                > median_cents * (100 + policy.fee_spike_increase_percent)
+                current_tx.amount_cents * 200
+                > median_twice_cents * (100 + policy.fee_spike_increase_percent)
             )
-            meets_min_increase = increase_cents >= policy.fee_spike_minimum_increase_cents
+            meets_min_increase = (
+                2 * current_tx.amount_cents - median_twice_cents
+                >= 2 * policy.fee_spike_minimum_increase_cents
+            )
+
+            median_cents = median_twice_cents / 2
+            median_display_cents = int(round(median_cents))
+            increase_cents = current_tx.amount_cents - median_display_cents
 
             if exceeds_pct and meets_min_increase:
-                pct_change = round((increase_cents / median_cents) * 100, 2) if median_cents else 0.0
+                pct_change = (
+                    round(((2 * current_tx.amount_cents - median_twice_cents) / median_twice_cents) * 100, 2)
+                    if median_twice_cents
+                    else 0.0
+                )
                 evidence = tuple(_evidence_from_tx(b, role="baseline") for b in baseline_txs) + (
                     _evidence_from_tx(current_tx, role="flagged"),
                 )
@@ -398,13 +410,13 @@ def _check_fee_spike(
                             f"Monthly {policy.fee_spike_category} to {current_tx.vendor} rose to "
                             f"{format_cents(current_tx.amount_cents)}, up {format_cents(increase_cents)} "
                             f"({pct_change:.1f}%) over the prior {policy.fee_spike_baseline_months}-month "
-                            f"median of {format_cents(median_cents)} (policy threshold: "
+                            f"median of {format_cents(median_display_cents)} (policy threshold: "
                             f">{policy.fee_spike_increase_percent}% and >= "
                             f"{format_cents(policy.fee_spike_minimum_increase_cents)})."
                         ),
                         calculation={
                             "observed_cents": current_tx.amount_cents,
-                            "baseline_median_cents": median_cents,
+                            "baseline_median_cents": median_display_cents,
                             "increase_cents": increase_cents,
                             "increase_percent_observed": pct_change,
                             "threshold_percent": policy.fee_spike_increase_percent,

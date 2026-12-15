@@ -141,6 +141,31 @@ def test_fee_spike_boundaries_and_ambiguous_skip(tmp_path: Path) -> None:
     assert len(res_skip.skipped_checks) == 1
     assert res_skip.skipped_checks[0].rule_id == "FEE_SPIKE"
 
+    # Even baseline_months exact doubled-integer median (400.02 & 400.03 -> median 400.025;
+    # 125% = 500.03125, so $500.03 must NOT flag, while $500.04 MUST flag).
+    even_policy = replace(DEFAULT_POLICY, fee_spike_baseline_months=2)
+    res_even_clean = _audit_rows(
+        tmp_path,
+        [
+            "2025-01-01,TX1,Mgmt Co,M1,400.02,management_fee,operating,ach,,,m1",
+            "2025-02-01,TX2,Mgmt Co,M2,400.03,management_fee,operating,ach,,,m2",
+            "2025-03-01,TX3,Mgmt Co,M3,500.03,management_fee,operating,ach,,,m3",
+        ],
+        policy=even_policy,
+    )
+    assert res_even_clean.findings == ()
+
+    res_even_hit = _audit_rows(
+        tmp_path,
+        [
+            "2025-01-01,TX1,Mgmt Co,M1,400.02,management_fee,operating,ach,,,m1",
+            "2025-02-01,TX2,Mgmt Co,M2,400.03,management_fee,operating,ach,,,m2",
+            "2025-03-01,TX3,Mgmt Co,M3,500.04,management_fee,operating,ach,,,m3",
+        ],
+        policy=even_policy,
+    )
+    assert [f.rule_id for f in res_even_hit.findings] == ["FEE_SPIKE"]
+
 
 def test_missing_approval_boundaries(tmp_path: Path) -> None:
     res = _audit_rows(

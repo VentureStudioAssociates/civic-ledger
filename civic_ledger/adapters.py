@@ -73,9 +73,14 @@ def _parse_money(raw: str, row_no: int) -> Decimal:
 
 
 def _map_category(account_text: str, memo_text: str) -> str:
-    combined = f"{account_text} {memo_text}".casefold()
+    # Always prioritize explicit Chart of Accounts / GL account classification over memo text.
+    acct_low = account_text.casefold()
     for keyword, category in _CATEGORY_KEYWORDS:
-        if keyword in combined:
+        if keyword in acct_low:
+            return category
+    memo_low = memo_text.casefold()
+    for keyword, category in _CATEGORY_KEYWORDS:
+        if keyword in memo_low:
             return category
     return "general_maintenance"
 
@@ -154,9 +159,22 @@ def normalize_export(input_path: Path, output_path: Path, profile: str) -> int:
             tx_type = col(row, "Transaction Type", "Type")
             fund_hint = col(row, "Class", "Fund", "Account")
             raw_amt = _parse_money(col(row, "Amount"), row_no)
-            # In QuickBooks check/expense registers, expenses are often negative; normalize
-            # so positive = expense/disbursement and negative = receipt/deposit.
-            if "deposit" in tx_type.casefold() or "payment" in tx_type.casefold() and raw_amt > 0 and "dues" in f"{account} {memo}".casefold():
+            tx_low = tx_type.casefold()
+            is_receipt_type = (
+                "deposit" in tx_low
+                or "sales receipt" in tx_low
+                or "receive payment" in tx_low
+                or ("payment" in tx_low and "bill payment" not in tx_low and "e-payment" not in tx_low)
+            )
+            is_expense_type = any(
+                tok in tx_low for tok in ("check", "bill", "expense", "ach", "card", "withdrawal")
+            )
+            # Normalize so positive = expense/disbursement and negative = receipt/inflow.
+            if is_receipt_type or (
+                not is_expense_type
+                and raw_amt > 0
+                and any(tok in f"{account} {memo}".casefold() for tok in ("dues", "assessment", "income", "revenue"))
+            ):
                 amount = -abs(raw_amt)
             else:
                 amount = abs(raw_amt) if raw_amt < 0 else raw_amt

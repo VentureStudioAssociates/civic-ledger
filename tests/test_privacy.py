@@ -66,3 +66,9 @@ def test_explain_rejects_unexpected_fields(tmp_path: Path) -> None:
     tampered_ev["findings"][0]["evidence"][0]["bank_account_number"] = "123456789"
     with pytest.raises(PrivacyBoundaryError, match="unexpected fields"):
         generate_board_prompt(tampered_ev)
+
+    # Injecting nested raw_ledger_rows inside calculation must also be rejected
+    tampered_calc = json.loads((out_dir / "audit_findings.json").read_text(encoding="utf-8"))
+    tampered_calc["findings"][0]["calculation"]["raw_ledger_rows"] = ["sensitive"]
+    with pytest.raises(PrivacyBoundaryError, match="calculation has unexpected fields"):
+        generate_board_prompt(tampered_calc)
