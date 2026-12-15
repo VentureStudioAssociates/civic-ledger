@@ -4,7 +4,15 @@
 
 Small organizations (HOAs, housing co-ops, and volunteer-run nonprofits) hold sensitive financial records—homeowner names, vendor bank details, legal bills, and dispute memos—that should never be uploaded to third-party SaaS or cloud AI wrappers just to run basic internal controls.
 
-## Architectural Guarantees (v0.1)
+## Hard Anti-Surveillance & Data Minimization Requirement (Individuals)
+
+Civic Ledger is **strictly limited to organizational accounting controls and public business-entity records**. The following are permanently out of scope for this repository:
+
+- **No personal or family surveillance:** Never harvest, scrape, or ingest personal or family social-media profiles, lifestyle imagery, or non-organizational personal data.
+- **No automated individual "fraud scores":** Never profile officers, volunteers, or employees or generate probabilistic misconduct scores on individuals.
+- **Organizational control events only:** Leadership and governance risk is evaluated strictly through authorized internal accounting controls (e.g., approval thresholds, separation of duties, vendor bank-change audit trails) and opt-in public business-entity records (e.g., contractor licenses, municipal building permits, corporate registries).
+
+## Architectural Guarantees (v0.2)
 
 1. **Zero network calls in the core audit path.**
    - `civic-ledger validate`, `normalize`, `audit`, `demo`, and `explain` use Python 3.11+ standard library modules exclusively (`csv`, `decimal`, `datetime`, `statistics`, `tomllib`, `json`, `hashlib`, `argparse`).

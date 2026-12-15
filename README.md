@@ -8,6 +8,7 @@ Civic Ledger is a zero-dependency Python CLI and offline board-review toolkit th
 - **Offline interactive board packet (`audit_report.html`):** Single self-contained HTML file with zero external assets, strict CSP, rule/status filters, hash-bound review dispositions (`Verified` / `Needs follow-up` / `Explained`), exportable `review_notes.json`, and printable PDF layout.
 - **Trustworthy one-step imports (`--profile auto` + `import_report.json`):** Ingest QuickBooks Online or AppFolio exports directly with `--dry-run` mapping previews, fail-closed checks that refuse silent row drops or unmapped accounts, original source CSV line citations, and cryptographic import receipts.
 - **Cross-sector by configuration:** One engine powers both HOAs (`rules/default.toml`) and 501(c)(3) nonprofits (`rules/nonprofit.toml`, monitoring `restricted_grant` funds) with zero code forks.
+- **Anti-surveillance & data minimization by requirement:** Civic Ledger inspects organizational books and public business-entity records only—personal/family social-media harvesting, individual behavioral profiling, and automated personal "fraud scores" are permanently out of scope. See [`docs/PRIVACY.md`](docs/PRIVACY.md).
 - **Privacy by construction:** Default audits make zero network calls. The optional AI bridge (`civic-ledger explain`) accepts *only* strictly schema-validated findings JSON—never raw ledgers or bank statements.
 
 ---
