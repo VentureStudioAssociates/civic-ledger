@@ -4,8 +4,9 @@
 
 Civic Ledger is a zero-dependency Python CLI and offline board-review toolkit that helps volunteer treasurers and boards of small organizations—HOAs, housing co-ops, and 501(c)(3) nonprofits—independently verify both **what their accounting software exported** and **whether internal financial controls held**, completely offline at **$0 cost**.
 
-- **Zero AI math:** All six audit checks run in deterministic Python using exact integer-cent arithmetic (`Decimal`) and configurable TOML policies.
-- **Offline interactive board packet (`audit_report.html`):** Single self-contained HTML file with zero external assets, strict CSP, rule/status filters, hash-bound review dispositions (`Verified` / `Needs follow-up` / `Explained`), exportable `review_notes.json`, and printable PDF layout.
+- **Zero AI math:** All deterministic accounting, internal-control, and offline public-record corroboration checks run in pure Python using exact integer-cent arithmetic (`Decimal`) and configurable TOML policies.
+- **Two-dimensional review prioritization (`P0`–`P3` + Evidence Status):** Every finding carries both a review priority (`P0`–`P3`) and an offline corroboration status (`CORROBORATED`, `CONTRADICTION`, `INCONCLUSIVE`, `NOT_APPLICABLE`, `NOT_CHECKED`) across JSON, Markdown, and HTML outputs.
+- **Offline interactive board packet (`audit_report.html`):** Single self-contained HTML file with zero external assets, strict CSP, interactive priority (`P0`–`P3`) / rule / status filters, hash-bound review dispositions (`Verified` / `Needs follow-up` / `Explained`), exportable `review_notes.json`, and printable PDF layout.
 - **Trustworthy one-step imports (`--profile auto` + `import_report.json`):** Ingest QuickBooks Online or AppFolio exports directly with `--dry-run` mapping previews, fail-closed checks that refuse silent row drops or unmapped accounts, original source CSV line citations, and cryptographic import receipts.
 - **Cross-sector by configuration:** One engine powers both HOAs (`rules/default.toml`) and 501(c)(3) nonprofits (`rules/nonprofit.toml`, monitoring `restricted_grant` funds) with zero code forks.
 - **Anti-surveillance & data minimization by requirement:** Civic Ledger inspects organizational books and public business-entity records only—personal/family social-media harvesting, individual behavioral profiling, and automated personal "fraud scores" are permanently out of scope. See [`docs/PRIVACY.md`](docs/PRIVACY.md).
@@ -87,7 +88,23 @@ civic-ledger audit examples/riverbend-nonprofit/ledger.csv \
   --out audit-output-nonprofit/
 ```
 
-### 3. Optional Local-LLM / BYO-LLM Board Briefing
+### 3. Opt-In Offline Public-Record Corroboration (v0.3)
+
+Cross-check disbursements against local, offline public business-entity snapshots (contractor licenses, municipal permits, and public debarment/exclusion lists) with **zero network calls**. Matching is strictly by authoritative entity/license/permit ID + jurisdiction—name-only or ambiguous matches always return `INCONCLUSIVE` rather than false `CONTRADICTION` (see [`docs/PRIVACY.md`](docs/PRIVACY.md)).
+
+```bash
+civic-ledger audit examples/oakridge-hoa/ledger.csv \
+  --vendors examples/oakridge-hoa/vendors.csv \
+  --snapshots examples/oakridge-hoa/snapshots/ \
+  --out audit-output-corroborated/
+```
+
+The Oakridge HOA demo fixtures demonstrate all three offline outcomes:
+- **`P2 → P1` escalation on `CONTRADICTION`:** Ridgeway Electrical's split-threshold payments (`TX0110`, `TX0114`) against an expired contractor license (`CA-CSLB-774210`).
+- **`CORROBORATED`:** Apex Roofing & Gutters (`TX0092`) verified against an active license and issued municipal permit.
+- **`INCONCLUSIVE`:** Brightside Handyman LLC (`TX0200`, `TX0209`, `TX0218`) lacks an authoritative license ID; a name-only match in `licenses.json` is strictly rejected.
+
+### 4. Optional Local-LLM / BYO-LLM Board Briefing
 
 ```bash
 civic-ledger explain audit-output/audit_findings.json \
@@ -101,16 +118,19 @@ ollama run llama3.2 < audit-output/board_prompt.txt
 
 ---
 
-## Six Deterministic Audit Rules (v0.2)
+## Deterministic Audit Rules (v0.3)
 
 Full specifications and false-positive guards are documented in [`rules/RULES.md`](rules/RULES.md):
 
-1. **`DUP_INVOICE`** — Duplicate positive expenses matching normalized vendor, nonempty invoice ID, and exact amount within 90 days.
-2. **`SPLIT_THRESHOLD`** — Multiple unapproved sub-threshold expenses within 7 days summing to >= board threshold (grouped by `project_id`, with configurable `(vendor, category)` fallback when `project_id` is blank).
-3. **`RESERVE_DRIFT`** — Positive disbursements from the configured restricted/reserve fund (`reserve` for HOAs, `restricted_grant` for nonprofits) outside allowed categories.
-4. **`FEE_SPIKE`** — Monthly management or fiscal-sponsor fee exceeding 125% of the prior 3-month median (exact integer comparison) AND increasing by >= $100.
-5. **`MISSING_APPROVAL`** — Single non-exempt disbursement >= board approval threshold missing an `approval_id`.
-6. **`ROUND_NUMBER_REPEAT`** — Three or more unapproved round-dollar disbursements to the same vendor within 30 days, excluding contracted recurring categories.
+1. **`DUP_INVOICE`** (`P1`) — Duplicate positive expenses matching normalized vendor, nonempty invoice ID, and exact amount within 90 days.
+2. **`SPLIT_THRESHOLD`** (`P2`) — Multiple unapproved sub-threshold expenses within 7 days summing to >= board threshold (grouped by `project_id`, with configurable `(vendor, category)` fallback when `project_id` is blank).
+3. **`RESERVE_DRIFT`** (`P2`) — Positive disbursements from the configured restricted/reserve fund (`reserve` for HOAs, `restricted_grant` for nonprofits) outside allowed categories.
+4. **`FEE_SPIKE`** (`P2`) — Monthly management or fiscal-sponsor fee exceeding 125% of the prior 3-month median (exact integer comparison) AND increasing by >= $100.
+5. **`MISSING_APPROVAL`** (`P2`) — Single non-exempt disbursement >= board approval threshold missing an `approval_id`.
+6. **`ROUND_NUMBER_REPEAT`** (`P3`) — Three or more unapproved round-dollar disbursements to the same vendor within 30 days, excluding contracted recurring categories.
+7. **`SELF_APPROVAL`** (`P1`, optional columns) — Positive disbursement where optional `entered_by` matches `approved_by` (separation-of-duties control event; 100% backward compatible when columns are omitted).
+8. **`PRE_PAYOUT_BANK_CHANGE`** (`P1`, optional column) — Positive disbursement occurring within the configured threshold window (default: 14 days via `[bank_change].window_days`) after optional `bank_account_changed_date`.
+9. **Opt-in offline public-record checks (`--vendors` + `--snapshots`):** `EXCLUSION_MATCH_REVIEW` (`P0`), `LICENSE_STATUS_CONFLICT` (`P1`), and `PERMIT_NOT_CORROBORATED` (`P2`), using strict authoritative ID + jurisdiction matching only.
 
 ---
 

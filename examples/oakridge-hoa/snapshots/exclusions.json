@@ -1,0 +1,15 @@
+{
+  "snapshot_type": "public_exclusions",
+  "as_of_date": "2025-12-31",
+  "source": "Synthetic Public Debarment & Exclusion Snapshot (Oakridge HOA Demo)",
+  "records": [
+    {
+      "entity_id": "UEI-SYNTH-998877",
+      "jurisdiction": "US-FED",
+      "business_name": "Synthetic Excluded Contracting LLC",
+      "status": "active",
+      "effective_date": "2024-06-01",
+      "expiration_date": "2027-06-01"
+    }
+  ]
+}

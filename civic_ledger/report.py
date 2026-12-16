@@ -10,7 +10,7 @@ import json
 from civic_ledger import SCHEMA_VERSION, __version__
 from civic_ledger.config import AuditPolicy
 from civic_ledger.ledger import LoadedLedger, format_cents
-from civic_ledger.rules import AuditResult, RULE_ORDER
+from civic_ledger.rules import AuditResult, EVIDENCE_STATUSES, PRIORITIES, RULE_ORDER
 
 RULE_LABELS: dict[str, str] = {
     "DUP_INVOICE": "Duplicate Invoice",
@@ -19,6 +19,11 @@ RULE_LABELS: dict[str, str] = {
     "FEE_SPIKE": "Management Fee Spike",
     "MISSING_APPROVAL": "Missing Board Approval",
     "ROUND_NUMBER_REPEAT": "Repeated Round-Dollar Payments",
+    "SELF_APPROVAL": "Self-Approval Control Event",
+    "PRE_PAYOUT_BANK_CHANGE": "Pre-Payout Bank-Account Change",
+    "EXCLUSION_MATCH_REVIEW": "Public Exclusion / Debarment Match",
+    "LICENSE_STATUS_CONFLICT": "Contractor License Status Conflict",
+    "PERMIT_NOT_CORROBORATED": "Municipal Permit Not Corroborated",
 }
 
 RECOMMENDED_DOCUMENTS: dict[str, str] = {
@@ -28,6 +33,11 @@ RECOMMENDED_DOCUMENTS: dict[str, str] = {
     "FEE_SPIKE": "Current management agreement, fee schedule addendum, and board approval minutes.",
     "MISSING_APPROVAL": "Signed contract or vendor invoice and board meeting minutes authorizing disbursement.",
     "ROUND_NUMBER_REPEAT": "Itemized vendor invoices, work orders, or service logs supporting each round payment.",
+    "SELF_APPROVAL": "Dual-signature authorization log, board approval minutes, and separation-of-duties policy.",
+    "PRE_PAYOUT_BANK_CHANGE": "Vendor bank-change callback verification log, remittance confirmation, and original invoice.",
+    "EXCLUSION_MATCH_REVIEW": "Official public debarment/exclusion lookup record, vendor W-9/entity registration, and procurement policy.",
+    "LICENSE_STATUS_CONFLICT": "State contractor license certificate covering the service dates and proof of renewal/insurance.",
+    "PERMIT_NOT_CORROBORATED": "Municipal building permit copy, inspection sign-off card, and contractor scope of work.",
 }
 
 _HTML_CSS = """
@@ -133,6 +143,25 @@ button.active { background: var(--accent-soft); border-color: var(--accent); col
   background: var(--accent-soft);
   color: var(--accent);
 }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.badge-p0 { background: #fef2f2; color: #991b1b; border: 1px solid #fca5a5; }
+.badge-p1 { background: #fff7ed; color: #9a3412; border: 1px solid #fdba74; }
+.badge-p2 { background: #fffbeb; color: #92400e; border: 1px solid #fcd34d; }
+.badge-p3 { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+.badge-ev-contradiction { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.badge-ev-corroborated { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+.badge-ev-inconclusive { background: #fefce8; color: #854d0e; border: 1px solid #fef08a; }
+.badge-ev-na { background: #f8fafc; color: #475569; border: 1px solid #cbd5e1; }
+.badge-ev-unchecked { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+.corrob-notes {
+  background: #f8fafc;
+  border-left: 3px solid #94a3b8;
+  padding: 8px 12px;
+  margin: 8px 0 10px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+.corrob-notes ul { margin: 4px 0 0 18px; padding: 0; }
 .question { font-weight: 600; margin: 10px 0 6px; }
 .doc-hint { font-size: 0.88rem; color: var(--muted); margin: 0 0 12px; }
 table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin: 10px 0 14px; }
@@ -187,6 +216,7 @@ _HTML_JS = """
   });
 
   let dirty = false;
+  let activePriority = "ALL";
   let activeRule = "ALL";
   let activeStatus = "ALL";
 
@@ -208,11 +238,13 @@ _HTML_JS = """
   function applyFilters() {
     document.querySelectorAll(".card[data-finding-id]").forEach((card) => {
       const id = card.getAttribute("data-finding-id");
+      const prio = card.getAttribute("data-priority");
       const rule = card.getAttribute("data-rule-id");
       const disp = state[id].disposition;
+      const prioOk = activePriority === "ALL" || prio === activePriority;
       const ruleOk = activeRule === "ALL" || rule === activeRule;
       const statusOk = activeStatus === "ALL" || disp === activeStatus;
-      card.classList.toggle("hidden", !(ruleOk && statusOk));
+      card.classList.toggle("hidden", !(prioOk && ruleOk && statusOk));
     });
   }
 
@@ -237,6 +269,15 @@ _HTML_JS = """
         setStatus("Unsaved review changes in memory (export review notes to save).");
       });
     }
+  });
+
+  document.querySelectorAll("[data-filter-priority]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activePriority = btn.getAttribute("data-filter-priority");
+      document.querySelectorAll("[data-filter-priority]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      applyFilters();
+    });
   });
 
   document.querySelectorAll("[data-filter-rule]").forEach((btn) => {
@@ -395,7 +436,15 @@ def render_markdown(payload: dict) -> str:
     findings = payload["findings"]
     skipped = payload["skipped_checks"]
     counts = Counter(f["rule_id"] for f in findings)
+    prio_counts = Counter(f["priority"] for f in findings)
+    ev_counts = Counter(f["evidence_status"] for f in findings)
     skipped_rules = Counter(s["rule_id"] for s in skipped)
+    evaluated_rules = payload["rules_evaluated"]
+
+    prio_summary = ", ".join(f"`{p}`: {prio_counts.get(p, 0)}" for p in PRIORITIES)
+    ev_summary = ", ".join(
+        f"`{st}`: {ev_counts.get(st, 0)}" for st in EVIDENCE_STATUSES if ev_counts.get(st, 0) > 0
+    ) or "`NOT_CHECKED`: 0"
 
     lines: list[str] = [
         "# Civic Ledger Self-Audit Report",
@@ -412,7 +461,8 @@ def render_markdown(payload: dict) -> str:
         f"| Engine | `civic-ledger` v{payload['engine_version']} (schema {payload['schema_version']}) |",
         f"| Policy | `{payload['policy_name']}` (v{payload['policy_version']}) |",
         f"| Rows Checked | {payload['rows_checked']} |",
-        f"| Findings Flagged | {len(findings)} |",
+        f"| Findings Flagged | {len(findings)} ({prio_summary}) |",
+        f"| Evidence Statuses | {ev_summary} |",
         f"| Skipped Checks | {len(skipped)} |",
         f"| Ledger SHA-256 | `{payload['ledger_sha256']}` |",
         f"| Policy SHA-256 | `{payload['policy_sha256']}` |",
@@ -423,7 +473,7 @@ def render_markdown(payload: dict) -> str:
         "|---|---:|---|",
     ]
 
-    for rule_id in RULE_ORDER:
+    for rule_id in evaluated_rules:
         c = counts.get(rule_id, 0)
         sk = skipped_rules.get(rule_id, 0)
         if c > 0 and sk > 0:
@@ -445,10 +495,23 @@ def render_markdown(payload: dict) -> str:
         lines.append("")
     else:
         for idx, finding in enumerate(findings, start=1):
-            lines.append(f"### {idx}. `{finding['finding_id']}` (`{finding['rule_id']}`)")
+            lines.append(
+                f"### {idx}. [{finding['priority']} | {finding['evidence_status']}] "
+                f"`{finding['finding_id']}` (`{finding['rule_id']}`)"
+            )
+            lines.append("")
+            lines.append(
+                f"**Review Priority:** `{finding['priority']}` | "
+                f"**Evidence Status:** `{finding['evidence_status']}`"
+            )
             lines.append("")
             lines.append(f"**Rationale:** {finding['rationale']}")
             lines.append("")
+            if finding.get("corroboration_notes"):
+                lines.append("**Offline Corroboration:**")
+                for note in finding["corroboration_notes"]:
+                    lines.append(f"- {note}")
+                lines.append("")
             lines.append(f"**Review question:** {finding['review_question']}")
             lines.append("")
             lines.append(
@@ -524,7 +587,20 @@ def render_html(payload: dict) -> str:
     )
 
     counts = Counter(f["rule_id"] for f in findings)
+    prio_counts = Counter(f["priority"] for f in findings)
     skipped_rules = Counter(s["rule_id"] for s in skipped)
+    evaluated_rules = payload["rules_evaluated"]
+
+    priority_filter_btns = [
+        '<button type="button" class="active" data-filter-priority="ALL">All priorities</button>'
+    ]
+    for p in PRIORITIES:
+        c = prio_counts.get(p, 0)
+        if p == "P0" and c == 0:
+            continue
+        priority_filter_btns.append(
+            f'<button type="button" data-filter-priority="{p}">{p} ({c})</button>'
+        )
 
     rule_filter_btns = ['<button type="button" class="active" data-filter-rule="ALL">All rules</button>']
     for r in RULE_ORDER:
@@ -536,7 +612,7 @@ def render_html(payload: dict) -> str:
             )
 
     summary_rows: list[str] = []
-    for r in RULE_ORDER:
+    for r in evaluated_rules:
         c = counts.get(r, 0)
         sk = skipped_rules.get(r, 0)
         if c > 0 and sk > 0:
@@ -552,6 +628,14 @@ def render_html(payload: dict) -> str:
             f'<td class="num">{c}</td><td>{html.escape(st)}</td></tr>'
         )
 
+    ev_badge_class = {
+        "CONTRADICTION": "badge-ev-contradiction",
+        "CORROBORATED": "badge-ev-corroborated",
+        "INCONCLUSIVE": "badge-ev-inconclusive",
+        "NOT_APPLICABLE": "badge-ev-na",
+        "NOT_CHECKED": "badge-ev-unchecked",
+    }
+
     cards_html: list[str] = []
     if not findings:
         cards_html.append('<div class="card"><p>No transactions triggered any configured policy rule.</p></div>')
@@ -559,10 +643,24 @@ def render_html(payload: dict) -> str:
         for idx, f in enumerate(findings, start=1):
             fid = f["finding_id"]
             rid = f["rule_id"]
+            prio = f["priority"]
+            ev_status = f["evidence_status"]
             fid_esc = html.escape(fid)
             rid_esc = html.escape(rid)
+            prio_esc = html.escape(prio)
+            ev_status_esc = html.escape(ev_status)
             label_esc = html.escape(RULE_LABELS.get(rid, rid))
             doc_hint = html.escape(RECOMMENDED_DOCUMENTS.get(rid, "Verify against original source records."))
+            prio_cls = f"badge-{prio.lower()}"
+            ev_cls = ev_badge_class.get(ev_status, "badge-ev-unchecked")
+
+            corrob_html = ""
+            if f.get("corroboration_notes"):
+                items = "".join(f"<li>{html.escape(n)}</li>" for n in f["corroboration_notes"])
+                corrob_html = (
+                    '<div class="corrob-notes"><strong>Offline public-record check:</strong>'
+                    f"<ul>{items}</ul></div>"
+                )
 
             ev_rows: list[str] = []
             for ev in f["evidence"]:
@@ -582,12 +680,18 @@ def render_html(payload: dict) -> str:
                 )
 
             cards_html.append(
-                f'<section class="card" data-finding-id="{fid_esc}" data-rule-id="{rid_esc}">'
+                f'<section class="card" data-finding-id="{fid_esc}" data-rule-id="{rid_esc}" '
+                f'data-priority="{prio_esc}" data-evidence-status="{ev_status_esc}">'
                 '<div class="card-head">'
                 f"<div><strong>{idx}. {label_esc}</strong> <code>{fid_esc}</code></div>"
+                '<div class="badges">'
+                f'<span class="badge {prio_cls}">{prio_esc}</span>'
+                f'<span class="badge {ev_cls}">{ev_status_esc}</span>'
                 f'<span class="badge">{rid_esc}</span>'
                 "</div>"
+                "</div>"
                 f"<p>{html.escape(f['rationale'])}</p>"
+                f"{corrob_html}"
                 f'<p class="question">Board question: {html.escape(f["review_question"])}</p>'
                 f'<p class="doc-hint"><strong>Document to pull:</strong> {doc_hint}</p>'
                 "<table><thead><tr>"
@@ -658,7 +762,10 @@ def render_html(payload: dict) -> str:
         '<button type="button" id="cl-print">Print board packet</button>'
         '<span class="status-msg" id="cl-status">Review state stays in memory until exported.</span>'
         "</div>\n"
-        '<div class="filters no-print">'
+        '<div class="filters no-print" aria-label="Filter by priority">'
+        + "".join(priority_filter_btns)
+        + "</div>\n"
+        '<div class="filters no-print" aria-label="Filter by rule">'
         + "".join(rule_filter_btns)
         + "</div>\n"
         '<div class="filters no-print">'

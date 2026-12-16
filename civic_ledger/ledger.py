@@ -26,7 +26,12 @@ REQUIRED_COLUMNS: tuple[str, ...] = (
     "approval_id",
     "project_id",
 )
-OPTIONAL_COLUMNS: tuple[str, ...] = ("description",)
+OPTIONAL_COLUMNS: tuple[str, ...] = (
+    "description",
+    "entered_by",
+    "approved_by",
+    "bank_account_changed_date",
+)
 ALLOWED_COLUMNS: frozenset[str] = frozenset(REQUIRED_COLUMNS + OPTIONAL_COLUMNS)
 
 VALID_FUNDS: frozenset[str] = frozenset({"operating", "reserve"})
@@ -58,6 +63,12 @@ class Transaction:
     project_id: str
     project_id_norm: str
     description: str
+    entered_by: str = ""
+    entered_by_norm: str = ""
+    approved_by: str = ""
+    approved_by_norm: str = ""
+    bank_account_changed_date: date | None = None
+    bank_account_changed_date_raw: str = ""
 
 
 @dataclass(frozen=True)
@@ -136,6 +147,9 @@ def load_ledger(path: Path, policy: AuditPolicy) -> LoadedLedger:
 
     col_idx = {col: i for i, col in enumerate(header)}
     has_description = "description" in col_idx
+    has_entered_by = "entered_by" in col_idx
+    has_approved_by = "approved_by" in col_idx
+    has_bank_changed = "bank_account_changed_date" in col_idx
 
     transactions: list[Transaction] = []
     seen_tx_ids: set[str] = set()
@@ -195,6 +209,22 @@ def load_ledger(path: Path, policy: AuditPolicy) -> LoadedLedger:
         approval_id = get("approval_id")
         project_id = get("project_id")
         description = get("description") if has_description else ""
+        entered_by = get("entered_by") if has_entered_by else ""
+        approved_by = get("approved_by") if has_approved_by else ""
+        bank_changed_raw = get("bank_account_changed_date") if has_bank_changed else ""
+        bank_changed_date: date | None = None
+        if bank_changed_raw:
+            if not _DATE_RE.match(bank_changed_raw):
+                raise LedgerValidationError(
+                    f"Row {line_no}: invalid bank_account_changed_date {bank_changed_raw!r}; "
+                    "expected ISO YYYY-MM-DD"
+                )
+            try:
+                bank_changed_date = date.fromisoformat(bank_changed_raw)
+            except ValueError as exc:
+                raise LedgerValidationError(
+                    f"Row {line_no}: invalid calendar bank_account_changed_date {bank_changed_raw!r}"
+                ) from exc
 
         transactions.append(
             Transaction(
@@ -214,6 +244,12 @@ def load_ledger(path: Path, policy: AuditPolicy) -> LoadedLedger:
                 project_id=project_id,
                 project_id_norm=normalize_key(project_id),
                 description=description,
+                entered_by=entered_by,
+                entered_by_norm=normalize_key(entered_by),
+                approved_by=approved_by,
+                approved_by_norm=normalize_key(approved_by),
+                bank_account_changed_date=bank_changed_date,
+                bank_account_changed_date_raw=bank_changed_raw,
             )
         )
 

@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 
 from civic_ledger import SCHEMA_VERSION
-from civic_ledger.rules import RULE_ORDER
+from civic_ledger.rules import EVIDENCE_STATUSES, PRIORITIES, RULE_ORDER
 
 _HEX64_RE = re.compile(r"\A[0-9a-f]{64}\Z")
 
@@ -33,6 +33,9 @@ ALLOWED_FINDING_KEYS: frozenset[str] = frozenset(
         "finding_id",
         "rule_id",
         "severity",
+        "priority",
+        "evidence_status",
+        "corroboration_notes",
         "rationale",
         "calculation",
         "evidence",
@@ -96,6 +99,37 @@ ALLOWED_CALCULATION_SCHEMAS: dict[str, dict[str, str]] = {
         "span_days": "int",
         "window_days": "int",
         "minimum_count": "int",
+    },
+    "SELF_APPROVAL": {
+        "amount_cents": "int",
+        "control_event": "str",
+    },
+    "PRE_PAYOUT_BANK_CHANGE": {
+        "amount_cents": "int",
+        "days_since_bank_change": "int",
+        "window_days": "int",
+        "bank_account_changed_date": "str",
+    },
+    "EXCLUSION_MATCH_REVIEW": {
+        "count": "int",
+        "total_cents": "int",
+        "authoritative_id": "str",
+        "jurisdiction": "str",
+        "observed_status": "str",
+    },
+    "LICENSE_STATUS_CONFLICT": {
+        "count": "int",
+        "total_cents": "int",
+        "authoritative_id": "str",
+        "jurisdiction": "str",
+        "observed_status": "str",
+    },
+    "PERMIT_NOT_CORROBORATED": {
+        "count": "int",
+        "total_cents": "int",
+        "authoritative_id": "str",
+        "jurisdiction": "str",
+        "observed_status": "str",
     },
 }
 
@@ -175,9 +209,30 @@ def validate_findings_payload(payload: object) -> dict:
         if f_missing:
             raise PrivacyBoundaryError(f"Finding #{idx} missing required fields: {f_missing}")
 
-        for f_str in ("finding_id", "rule_id", "severity", "rationale", "review_question"):
+        for f_str in (
+            "finding_id",
+            "rule_id",
+            "severity",
+            "priority",
+            "evidence_status",
+            "rationale",
+            "review_question",
+        ):
             if not isinstance(finding[f_str], str) or not finding[f_str].strip():
                 raise PrivacyBoundaryError(f"Finding #{idx} field {f_str!r} must be a non-empty string")
+
+        if finding["priority"] not in PRIORITIES:
+            raise PrivacyBoundaryError(
+                f"Finding #{idx} has invalid priority {finding['priority']!r}"
+            )
+        if finding["evidence_status"] not in EVIDENCE_STATUSES:
+            raise PrivacyBoundaryError(
+                f"Finding #{idx} has invalid evidence_status {finding['evidence_status']!r}"
+            )
+        if not _matches_type(finding["corroboration_notes"], "list_str"):
+            raise PrivacyBoundaryError(
+                f"Finding #{idx} field 'corroboration_notes' must be list_str"
+            )
 
         fid = finding["finding_id"]
         if fid in seen_finding_ids:

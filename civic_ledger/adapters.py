@@ -24,7 +24,7 @@ from civic_ledger.ledger import (
     normalize_key,
 )
 
-CANONICAL_HEADER: tuple[str, ...] = REQUIRED_COLUMNS + OPTIONAL_COLUMNS
+CANONICAL_HEADER: tuple[str, ...] = REQUIRED_COLUMNS + ("description",)
 SUPPORTED_PROFILES: frozenset[str] = frozenset({"quickbooks", "appfolio"})
 AUDIT_PROFILES: frozenset[str] = frozenset({"auto", "canonical", "quickbooks", "appfolio"})
 

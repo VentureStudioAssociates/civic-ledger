@@ -9,6 +9,8 @@ import tomllib
 
 DEFAULT_FUNDS: tuple[str, ...] = ("operating", "reserve")
 DEFAULT_RESTRICTED_FUND: str = "reserve"
+DEFAULT_BANK_CHANGE_WINDOW_DAYS: int = 14
+DEFAULT_BANK_CHANGE_MINIMUM_CENTS: int = 0
 
 
 class ConfigError(ValueError):
@@ -40,6 +42,8 @@ class AuditPolicy:
     round_repeat_multiple_cents: int
     round_repeat_exclude_categories: frozenset[str]
     policy_sha256: str
+    bank_change_window_days: int = DEFAULT_BANK_CHANGE_WINDOW_DAYS
+    bank_change_minimum_cents: int = DEFAULT_BANK_CHANGE_MINIMUM_CENTS
 
 
 def _require_section(data: dict, key: str) -> dict:
@@ -87,6 +91,24 @@ def load_policy(path: Path) -> AuditPolicy:
     reserve_sec = _require_section(data, "reserve")
     fee_sec = _require_section(data, "fee_spike")
     round_sec = _require_section(data, "round_repeat")
+
+    bank_change_sec = data.get("bank_change")
+    if bank_change_sec is None:
+        bank_change_window_days = DEFAULT_BANK_CHANGE_WINDOW_DAYS
+        bank_change_minimum_cents = DEFAULT_BANK_CHANGE_MINIMUM_CENTS
+    else:
+        if not isinstance(bank_change_sec, dict):
+            raise ConfigError("Policy [bank_change] must be a TOML table")
+        bank_change_window_days = (
+            _require_pos_int(bank_change_sec, "window_days", "bank_change", minimum=0)
+            if "window_days" in bank_change_sec
+            else DEFAULT_BANK_CHANGE_WINDOW_DAYS
+        )
+        bank_change_minimum_cents = (
+            _require_pos_int(bank_change_sec, "minimum_cents", "bank_change", minimum=0)
+            if "minimum_cents" in bank_change_sec
+            else DEFAULT_BANK_CHANGE_MINIMUM_CENTS
+        )
 
     name = policy_sec.get("name")
     version = policy_sec.get("version")
@@ -168,4 +190,6 @@ def load_policy(path: Path) -> AuditPolicy:
         round_repeat_multiple_cents=_require_pos_int(round_sec, "multiple_cents", "round_repeat"),
         round_repeat_exclude_categories=round_exclude,
         policy_sha256=policy_sha256,
+        bank_change_window_days=bank_change_window_days,
+        bank_change_minimum_cents=bank_change_minimum_cents,
     )

@@ -1,0 +1,8 @@
+vendor,jurisdiction,entity_id,license_id,permit_id,requires_license,requires_permit
+Ridgeway Electrical,US-CA,CA-SOS-441092,CA-CSLB-774210,,true,false
+Apex Roofing & Gutters,US-CA,CA-SOS-339812,CA-CSLB-551890,PRM-OAK-2025-0412,true,true
+Brightside Handyman LLC,US-CA,,,,true,false
+Greenleaf Grounds,US-CA,CA-SOS-210488,CA-CSLB-612044,,true,false
+Clearview Pool Service,US-CA,CA-SOS-198301,CA-CSLB-509311,,true,false
+Harborview Property Mgmt,US-CA,,,,false,false
+Northstar Legal LLP,US-CA,,,,false,false
