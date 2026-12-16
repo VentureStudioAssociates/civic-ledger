@@ -429,3 +429,389 @@ def test_explain_rejects_invalid_v03_priority_and_evidence_status(tmp_path: Path
     bad_ev["findings"][0]["evidence_status"] = "GUESS"
     with pytest.raises(PrivacyBoundaryError, match="invalid evidence_status"):
         validate_findings_payload(bad_ev)
+
+
+def test_self_approval_redacts_personal_identifiers_across_all_outputs(tmp_path: Path) -> None:
+    """Blocker 1: raw entered_by/approved_by emails/identifiers must never leak into JSON, MD, HTML, or explain."""
+    ledger_path = _write_csv(
+        tmp_path / "self_approval_pii.csv",
+        "date,transaction_id,vendor,invoice_id,amount,category,fund,payment_method,approval_id,project_id,entered_by,approved_by",
+        [
+            "2025-05-10,TX1,Vendor A,INV-1,800.00,general_maintenance,operating,ach,BD-2025-1,,alice.treasurer@example.org,ALICE.TREASURER@EXAMPLE.ORG",
+        ],
+    )
+    ledger = load_ledger(ledger_path, OAKRIDGE_POLICY)
+    result = run_audit(ledger, OAKRIDGE_POLICY)
+    assert [f.rule_id for f in result.findings] == ["SELF_APPROVAL"]
+
+    payload = build_findings_payload(ledger, OAKRIDGE_POLICY, result)
+    validate_findings_payload(payload)
+    json_out = render_json(payload)
+    md_out = render_markdown(payload)
+    html_out = render_html(payload)
+    prompt_out = generate_board_prompt(payload)
+
+    for surface in (json_out, md_out, html_out, prompt_out):
+        low = surface.casefold()
+        assert "alice.treasurer@example.org" not in low
+        assert "alice.treasurer" not in low
+
+
+def test_mismatched_id_uncovered_jurisdiction_and_unknown_exclusion_status_return_inconclusive(
+    tmp_path: Path,
+) -> None:
+    """Blocker 2: mismatched ID on same business name, uncovered jurisdiction, or unknown exclusion status -> INCONCLUSIVE."""
+    ledger_path = _write_csv(
+        tmp_path / "ledger.csv",
+        "date,transaction_id,vendor,invoice_id,amount,category,fund,payment_method,approval_id,project_id",
+        [
+            "2025-04-19,TX1,Same Name Co,INV-1,3000.00,general_maintenance,operating,check,,",
+            "2025-04-19,TX2,Out Of State Co,INV-2,3000.00,general_maintenance,operating,check,,",
+            "2025-04-19,TX3,Unknown Status Co,INV-3,3000.00,general_maintenance,operating,check,,",
+        ],
+    )
+    vendors_path = _write_csv(
+        tmp_path / "vendors.csv",
+        "vendor,jurisdiction,entity_id,license_id,permit_id,requires_license,requires_permit",
+        [
+            "Same Name Co,US-CA,CA-SOS-111111,,PRM-111,false,true",
+            "Out Of State Co,US-TX,TX-SOS-222222,,,false,false",
+            "Unknown Status Co,US-CA,CA-SOS-333333,,,false,false",
+        ],
+    )
+    snap_dir = tmp_path / "snapshots"
+    snap_dir.mkdir()
+    (snap_dir / "exclusions.json").write_text(
+        json.dumps(
+            {
+                "snapshot_type": "public_exclusions",
+                "as_of_date": "2025-12-31",
+                "source": "Synthetic Exclusions",
+                "records": [
+                    {
+                        "entity_id": "CA-SOS-999999",
+                        "jurisdiction": "US-CA",
+                        "business_name": "Same Name Co",
+                        "status": "active",
+                        "effective_date": "2024-01-01",
+                        "expiration_date": "2027-01-01",
+                    },
+                    {
+                        "entity_id": "CA-SOS-333333",
+                        "jurisdiction": "US-CA",
+                        "business_name": "Unknown Status Co",
+                        "status": "pending_review",
+                        "effective_date": "2024-01-01",
+                        "expiration_date": "2027-01-01",
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (snap_dir / "permits.json").write_text(
+        json.dumps(
+            {
+                "snapshot_type": "municipal_permits",
+                "as_of_date": "2025-12-31",
+                "source": "Synthetic Permits",
+                "records": [
+                    {
+                        "permit_id": "PRM-999",
+                        "jurisdiction": "US-CA",
+                        "business_name": "Same Name Co",
+                        "status": "issued",
+                        "issued_date": "2025-01-01",
+                        "expiration_date": "2025-12-31",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    ledger = load_ledger(ledger_path, OAKRIDGE_POLICY)
+    result = apply_corroboration(
+        ledger,
+        OAKRIDGE_POLICY,
+        run_audit(ledger, OAKRIDGE_POLICY),
+        load_vendor_registry(vendors_path),
+        load_snapshots(snap_dir),
+    )
+
+    # No false standalone contradictions (especially no false PERMIT_NOT_CORROBORATED on Same Name Co).
+    assert [f.rule_id for f in result.findings] == [
+        "MISSING_APPROVAL",
+        "MISSING_APPROVAL",
+        "MISSING_APPROVAL",
+    ]
+    by_tx = {f.evidence[0].transaction_id: f for f in result.findings}
+    for tx_id in ("TX1", "TX2", "TX3"):
+        assert by_tx[tx_id].evidence_status == "INCONCLUSIVE"
+        assert by_tx[tx_id].priority == "P2"
+
+
+def test_ambiguous_overlapping_records_are_order_independent(tmp_path: Path) -> None:
+    """Blocker 3: conflicting exclusion/license/permit records must yield identical INCONCLUSIVE output regardless of order."""
+    ledger_path = _write_csv(
+        tmp_path / "ledger.csv",
+        "date,transaction_id,vendor,invoice_id,amount,category,fund,payment_method,approval_id,project_id",
+        [
+            "2025-04-19,TX0092,Apex Roofing & Gutters,ARG-2025-144,3200.00,general_maintenance,operating,check,,",
+        ],
+    )
+    vendors_path = _write_csv(
+        tmp_path / "vendors.csv",
+        "vendor,jurisdiction,entity_id,license_id,permit_id,requires_license,requires_permit",
+        [
+            "Apex Roofing & Gutters,US-CA,CA-SOS-339812,CA-CSLB-551890,PRM-OAK-2025-0412,true,true",
+        ],
+    )
+    ledger = load_ledger(ledger_path, OAKRIDGE_POLICY)
+    registry = load_vendor_registry(vendors_path)
+
+    excl_apr18 = {
+        "entity_id": "CA-SOS-339812",
+        "jurisdiction": "US-CA",
+        "business_name": "Apex Roofing & Gutters",
+        "status": "active",
+        "effective_date": "2024-01-01",
+        "expiration_date": "2025-04-18",
+    }
+    excl_apr20 = {
+        "entity_id": "CA-SOS-339812",
+        "jurisdiction": "US-CA",
+        "business_name": "Apex Roofing & Gutters",
+        "status": "active",
+        "effective_date": "2024-01-01",
+        "expiration_date": "2025-04-20",
+    }
+    lic_valid = {
+        "license_id": "CA-CSLB-551890",
+        "jurisdiction": "US-CA",
+        "business_name": "Apex Roofing & Gutters",
+        "status": "active",
+        "effective_date": "2023-01-01",
+        "expiration_date": "2027-01-01",
+    }
+    lic_expired = {
+        "license_id": "CA-CSLB-551890",
+        "jurisdiction": "US-CA",
+        "business_name": "Apex Roofing & Gutters",
+        "status": "active",
+        "effective_date": "2023-01-01",
+        "expiration_date": "2025-04-18",
+    }
+    prm_valid = {
+        "permit_id": "PRM-OAK-2025-0412",
+        "jurisdiction": "US-CA",
+        "business_name": "Apex Roofing & Gutters",
+        "status": "issued",
+        "issued_date": "2025-04-10",
+        "expiration_date": "2025-10-10",
+    }
+    prm_future = {
+        "permit_id": "PRM-OAK-2025-0412",
+        "jurisdiction": "US-CA",
+        "business_name": "Apex Roofing & Gutters",
+        "status": "issued",
+        "issued_date": "2025-04-20",
+        "expiration_date": "2025-10-10",
+    }
+
+    outputs: list[str] = []
+    for label, excl_order, lic_order, prm_order in (
+        ("order_a", [excl_apr18, excl_apr20], [lic_valid, lic_expired], [prm_valid, prm_future]),
+        ("order_b", [excl_apr20, excl_apr18], [lic_expired, lic_valid], [prm_future, prm_valid]),
+    ):
+        sdir = tmp_path / label
+        sdir.mkdir()
+        (sdir / "exclusions.json").write_text(
+            json.dumps(
+                {
+                    "snapshot_type": "public_exclusions",
+                    "as_of_date": "2025-12-31",
+                    "source": "Synthetic Exclusions",
+                    "records": excl_order,
+                }
+            ),
+            encoding="utf-8",
+        )
+        (sdir / "licenses.json").write_text(
+            json.dumps(
+                {
+                    "snapshot_type": "contractor_licenses",
+                    "as_of_date": "2025-12-31",
+                    "source": "Synthetic Licenses",
+                    "records": lic_order,
+                }
+            ),
+            encoding="utf-8",
+        )
+        (sdir / "permits.json").write_text(
+            json.dumps(
+                {
+                    "snapshot_type": "municipal_permits",
+                    "as_of_date": "2025-12-31",
+                    "source": "Synthetic Permits",
+                    "records": prm_order,
+                }
+            ),
+            encoding="utf-8",
+        )
+        res = apply_corroboration(
+            ledger, OAKRIDGE_POLICY, run_audit(ledger, OAKRIDGE_POLICY), registry, load_snapshots(sdir)
+        )
+        assert [f.rule_id for f in res.findings] == ["MISSING_APPROVAL"]
+        assert res.findings[0].priority == "P2"
+        assert res.findings[0].evidence_status == "INCONCLUSIVE"
+        outputs.append(render_json(build_findings_payload(ledger, OAKRIDGE_POLICY, res)))
+
+    assert outputs[0] == outputs[1]
+
+
+def test_historical_validity_boundaries_against_transaction_date(tmp_path: Path) -> None:
+    """Blocker 4: evaluate permit/license/exclusion validity strictly against transaction date, not snapshot date."""
+    ledger_path = _write_csv(
+        tmp_path / "ledger.csv",
+        "date,transaction_id,vendor,invoice_id,amount,category,fund,payment_method,approval_id,project_id",
+        [
+            # Permit issued AFTER tx date (2025-04-20 > 2025-04-19) -> CONTRADICTION
+            "2025-04-19,TX_PRM_AFTER,Late Permit Co,INV-1,3200.00,general_maintenance,operating,check,,",
+            # Permit valid ON tx date (2025-04-19 == issued_date == expiration_date) -> CORROBORATED
+            "2025-04-19,TX_PRM_ON,On Time Permit Co,INV-2,3200.00,general_maintenance,operating,check,,",
+            # License status='expired' as of snapshot, but expires AFTER tx date (2025-06-01 >= 2025-04-19) -> CORROBORATED
+            "2025-04-19,TX_LIC_VALID_HIST,Hist Valid Lic Co,INV-3,3200.00,general_maintenance,operating,check,,",
+            # Same license ON expiration boundary (2025-06-01 == 2025-06-01) -> CORROBORATED
+            "2025-06-01,TX_LIC_ON_EXP,Hist Valid Lic Co,INV-4,3200.00,general_maintenance,operating,check,,",
+            # Same license AFTER expiration (2025-06-02 > 2025-06-01) -> CONTRADICTION
+            "2025-06-02,TX_LIC_AFTER_EXP,Hist Valid Lic Co,INV-5,3200.00,general_maintenance,operating,check,,",
+            # Missing dates on active license -> INCONCLUSIVE
+            "2025-04-19,TX_MISSING_DATES,Undated Co,INV-6,3200.00,general_maintenance,operating,check,,",
+        ],
+    )
+    vendors_path = _write_csv(
+        tmp_path / "vendors.csv",
+        "vendor,jurisdiction,entity_id,license_id,permit_id,requires_license,requires_permit",
+        [
+            "Late Permit Co,US-CA,,,PRM-LATE,false,true",
+            "On Time Permit Co,US-CA,,,PRM-ON,false,true",
+            "Hist Valid Lic Co,US-CA,,LIC-HIST,,true,false",
+            "Undated Co,US-CA,,LIC-UNDATED,,true,false",
+        ],
+    )
+    snap_dir = tmp_path / "snapshots"
+    snap_dir.mkdir()
+    (snap_dir / "permits.json").write_text(
+        json.dumps(
+            {
+                "snapshot_type": "municipal_permits",
+                "as_of_date": "2025-12-31",
+                "source": "Synthetic Permits",
+                "records": [
+                    {
+                        "permit_id": "PRM-LATE",
+                        "jurisdiction": "US-CA",
+                        "business_name": "Late Permit Co",
+                        "status": "issued",
+                        "issued_date": "2025-04-20",
+                        "expiration_date": "2025-10-10",
+                    },
+                    {
+                        "permit_id": "PRM-ON",
+                        "jurisdiction": "US-CA",
+                        "business_name": "On Time Permit Co",
+                        "status": "issued",
+                        "issued_date": "2025-04-19",
+                        "expiration_date": "2025-04-19",
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (snap_dir / "licenses.json").write_text(
+        json.dumps(
+            {
+                "snapshot_type": "contractor_licenses",
+                "as_of_date": "2025-12-31",
+                "source": "Synthetic Licenses",
+                "records": [
+                    {
+                        "license_id": "LIC-HIST",
+                        "jurisdiction": "US-CA",
+                        "business_name": "Hist Valid Lic Co",
+                        "status": "expired",
+                        "effective_date": "2023-01-01",
+                        "expiration_date": "2025-06-01",
+                    },
+                    {
+                        "license_id": "LIC-UNDATED",
+                        "jurisdiction": "US-CA",
+                        "business_name": "Undated Co",
+                        "status": "active",
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    ledger = load_ledger(ledger_path, OAKRIDGE_POLICY)
+    result = apply_corroboration(
+        ledger,
+        OAKRIDGE_POLICY,
+        run_audit(ledger, OAKRIDGE_POLICY),
+        load_vendor_registry(vendors_path),
+        load_snapshots(snap_dir),
+    )
+
+    missing_by_tx = {
+        f.evidence[0].transaction_id: f
+        for f in result.findings
+        if f.rule_id == "MISSING_APPROVAL"
+    }
+    assert missing_by_tx["TX_PRM_AFTER"].evidence_status == "CONTRADICTION"
+    assert missing_by_tx["TX_PRM_AFTER"].priority == "P1"
+    assert missing_by_tx["TX_PRM_ON"].evidence_status == "CORROBORATED"
+    assert missing_by_tx["TX_PRM_ON"].priority == "P2"
+    assert missing_by_tx["TX_LIC_VALID_HIST"].evidence_status == "CORROBORATED"
+    assert missing_by_tx["TX_LIC_VALID_HIST"].priority == "P2"
+    assert missing_by_tx["TX_LIC_ON_EXP"].evidence_status == "CORROBORATED"
+    assert missing_by_tx["TX_LIC_ON_EXP"].priority == "P2"
+    assert missing_by_tx["TX_LIC_AFTER_EXP"].evidence_status == "CONTRADICTION"
+    assert missing_by_tx["TX_LIC_AFTER_EXP"].priority == "P1"
+    assert missing_by_tx["TX_MISSING_DATES"].evidence_status == "INCONCLUSIVE"
+    assert missing_by_tx["TX_MISSING_DATES"].priority == "P2"
+
+
+def test_unevaluated_optional_controls_omitted_on_oakridge_ledger(tmp_path: Path) -> None:
+    """Blocker 5: ledgers lacking optional control columns must not report SELF_APPROVAL/PRE_PAYOUT_BANK_CHANGE as evaluated-clean."""
+    ledger = load_ledger(OAKRIDGE_DIR / "ledger.csv", OAKRIDGE_POLICY)
+    result = run_audit(ledger, OAKRIDGE_POLICY)
+
+    assert "SELF_APPROVAL" not in result.rules_evaluated
+    assert "PRE_PAYOUT_BANK_CHANGE" not in result.rules_evaluated
+
+    payload = build_findings_payload(ledger, OAKRIDGE_POLICY, result)
+    validate_findings_payload(payload)
+    json_out = render_json(payload)
+    md_out = render_markdown(payload)
+    html_out = render_html(payload)
+    prompt_out = generate_board_prompt(payload)
+
+    for surface in (json_out, md_out, html_out, prompt_out):
+        assert "SELF_APPROVAL" not in surface
+        assert "PRE_PAYOUT_BANK_CHANGE" not in surface
+
+    # Partial optional columns: entered_by alone (without approved_by) still omits SELF_APPROVAL.
+    partial_csv = _write_csv(
+        tmp_path / "partial.csv",
+        "date,transaction_id,vendor,invoice_id,amount,category,fund,payment_method,approval_id,project_id,entered_by,bank_account_changed_date",
+        [
+            "2025-05-10,TX1,Vendor A,INV-1,500.00,general_maintenance,operating,ach,BD-1,,acct_a,",
+        ],
+    )
+    partial_res = run_audit(load_ledger(partial_csv, OAKRIDGE_POLICY), OAKRIDGE_POLICY)
+    assert "SELF_APPROVAL" not in partial_res.rules_evaluated
+    assert "PRE_PAYOUT_BANK_CHANGE" in partial_res.rules_evaluated

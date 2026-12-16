@@ -47,6 +47,11 @@ VENDOR_ALLOWED_COLUMNS: frozenset[str] = frozenset(
     VENDOR_REQUIRED_COLUMNS + VENDOR_OPTIONAL_COLUMNS
 )
 
+_EXCLUSION_ACTIVE_STATUSES: frozenset[str] = frozenset({"active"})
+_EXCLUSION_INACTIVE_STATUSES: frozenset[str] = frozenset(
+    {"inactive", "expired", "lifted", "terminated", "clear"}
+)
+_LICENSE_VALID_STATUSES: frozenset[str] = frozenset({"active"})
 _LICENSE_CONFLICT_STATUSES: frozenset[str] = frozenset(
     {"expired", "revoked", "suspended", "inactive"}
 )
@@ -375,6 +380,91 @@ def load_snapshots(directory: Path) -> LoadedSnapshots:
     )
 
 
+def _eval_exclusion_record(tx: Transaction, rec: SnapshotRecord) -> tuple[str, str, str]:
+    """Evaluate a single authoritative exclusion snapshot record against tx.date."""
+    if rec.status in _EXCLUSION_ACTIVE_STATUSES:
+        if rec.expiration_date is not None and tx.date > rec.expiration_date:
+            return (
+                "CORROBORATED",
+                f"exclusion expired {rec.expiration_date.isoformat()} (before {tx.date_raw})",
+                "expired_before_tx",
+            )
+        if rec.effective_date is None:
+            return (
+                "INCONCLUSIVE",
+                "active exclusion missing effective_date; historical coverage on transaction date uncertain",
+                rec.status,
+            )
+        if tx.date < rec.effective_date:
+            return (
+                "CORROBORATED",
+                f"exclusion not yet effective until {rec.effective_date.isoformat()}",
+                "not_yet_effective",
+            )
+        return (
+            "CONTRADICTION",
+            f"active exclusion in effect on {tx.date_raw}",
+            "active",
+        )
+
+    if rec.status == "expired":
+        if rec.expiration_date is not None and tx.date > rec.expiration_date:
+            return (
+                "CORROBORATED",
+                f"exclusion expired {rec.expiration_date.isoformat()} (before {tx.date_raw})",
+                "expired",
+            )
+        if rec.effective_date is not None and tx.date < rec.effective_date:
+            return (
+                "CORROBORATED",
+                f"exclusion not yet effective until {rec.effective_date.isoformat()}",
+                "not_yet_effective",
+            )
+        if (
+            rec.effective_date is not None
+            and rec.expiration_date is not None
+            and rec.effective_date <= tx.date <= rec.expiration_date
+        ):
+            return (
+                "CONTRADICTION",
+                f"exclusion was active on {tx.date_raw} (expired later on {rec.expiration_date.isoformat()})",
+                "active",
+            )
+        return (
+            "INCONCLUSIVE",
+            "expired exclusion missing effective_date or expiration_date; historical coverage uncertain",
+            rec.status,
+        )
+
+    if rec.status == "clear":
+        return ("CORROBORATED", "clear", "clear")
+
+    if rec.status in _EXCLUSION_INACTIVE_STATUSES:
+        if rec.effective_date is not None and tx.date < rec.effective_date:
+            return (
+                "CORROBORATED",
+                f"exclusion not yet effective until {rec.effective_date.isoformat()}",
+                "not_yet_effective",
+            )
+        if rec.expiration_date is not None and tx.date > rec.expiration_date:
+            return (
+                "CORROBORATED",
+                f"exclusion expired {rec.expiration_date.isoformat()} (before {tx.date_raw})",
+                "expired_before_tx",
+            )
+        return (
+            "INCONCLUSIVE",
+            f"exclusion status {rec.status!r} has uncertain historical effective dates on {tx.date_raw}",
+            rec.status,
+        )
+
+    return (
+        "INCONCLUSIVE",
+        f"unrecognized exclusion status {rec.status!r}",
+        rec.status,
+    )
+
+
 def _eval_exclusion(
     tx: Transaction,
     vendor_rec: VendorRecord | None,
@@ -410,6 +500,31 @@ def _eval_exclusion(
         (vendor_rec.entity_id_norm, vendor_rec.jurisdiction_norm), ()
     )
     if not matches:
+        if tx.vendor_norm in snap.by_name_norm:
+            return _CheckOutcome(
+                rule_id="EXCLUSION_MATCH_REVIEW",
+                status="INCONCLUSIVE",
+                note=(
+                    f"Name-only match for {tx.vendor!r} in exclusions snapshot rejected; "
+                    f"authoritative entity {vendor_rec.entity_id} ({vendor_rec.jurisdiction}) "
+                    "did not match."
+                ),
+                auth_id=vendor_rec.entity_id,
+                jurisdiction=vendor_rec.jurisdiction,
+                snapshot_source=snap.source,
+            )
+        if vendor_rec.jurisdiction_norm not in snap.jurisdictions:
+            return _CheckOutcome(
+                rule_id="EXCLUSION_MATCH_REVIEW",
+                status="INCONCLUSIVE",
+                note=(
+                    f"Exclusion snapshot {snap.source} does not cover jurisdiction "
+                    f"{vendor_rec.jurisdiction!r}."
+                ),
+                auth_id=vendor_rec.entity_id,
+                jurisdiction=vendor_rec.jurisdiction,
+                snapshot_source=snap.source,
+            )
         return _CheckOutcome(
             rule_id="EXCLUSION_MATCH_REVIEW",
             status="CORROBORATED",
@@ -423,25 +538,24 @@ def _eval_exclusion(
             snapshot_source=snap.source,
         )
 
-    statuses = {m.status for m in matches}
-    if len(statuses) > 1:
+    evaluated = [_eval_exclusion_record(tx, rec) for rec in matches]
+    verdicts = {v for v, _, _ in evaluated}
+
+    if len(verdicts) > 1 or "INCONCLUSIVE" in verdicts:
         return _CheckOutcome(
             rule_id="EXCLUSION_MATCH_REVIEW",
             status="INCONCLUSIVE",
             note=(
-                f"Ambiguous exclusion records for entity {vendor_rec.entity_id} "
-                f"({vendor_rec.jurisdiction}); manual verification required."
+                f"Ambiguous or uncertain exclusion records for entity {vendor_rec.entity_id} "
+                f"({vendor_rec.jurisdiction}) on {tx.date_raw}; manual verification required."
             ),
             auth_id=vendor_rec.entity_id,
             jurisdiction=vendor_rec.jurisdiction,
             snapshot_source=snap.source,
         )
 
-    rec = matches[0]
-    in_window = (rec.effective_date is None or tx.date >= rec.effective_date) and (
-        rec.expiration_date is None or tx.date <= rec.expiration_date
-    )
-    if rec.status == "active" and in_window:
+    obs_status = sorted({st for _, _, st in evaluated})[0]
+    if verdicts == {"CONTRADICTION"}:
         return _CheckOutcome(
             rule_id="EXCLUSION_MATCH_REVIEW",
             status="CONTRADICTION",
@@ -451,7 +565,7 @@ def _eval_exclusion(
             ),
             auth_id=vendor_rec.entity_id,
             jurisdiction=vendor_rec.jurisdiction,
-            observed_status=rec.status,
+            observed_status=obs_status,
             snapshot_source=snap.source,
         )
 
@@ -464,8 +578,60 @@ def _eval_exclusion(
         ),
         auth_id=vendor_rec.entity_id,
         jurisdiction=vendor_rec.jurisdiction,
-        observed_status=rec.status,
+        observed_status=obs_status,
         snapshot_source=snap.source,
+    )
+
+
+def _eval_license_record(tx: Transaction, rec: SnapshotRecord) -> tuple[str, str, str]:
+    """Evaluate a single authoritative license snapshot record strictly against tx.date."""
+    if rec.status not in _LICENSE_VALID_STATUSES and rec.status not in _LICENSE_CONFLICT_STATUSES:
+        return ("INCONCLUSIVE", f"unrecognized status {rec.status!r}", rec.status)
+
+    if rec.effective_date is not None and tx.date < rec.effective_date:
+        return (
+            "CONTRADICTION",
+            f"not yet effective until {rec.effective_date.isoformat()}",
+            "not_yet_effective",
+        )
+    if rec.expiration_date is not None and tx.date > rec.expiration_date:
+        return (
+            "CONTRADICTION",
+            f"expired {rec.expiration_date.isoformat()}",
+            "expired",
+        )
+
+    if rec.status in _LICENSE_VALID_STATUSES:
+        if rec.effective_date is not None and rec.expiration_date is not None:
+            return (
+                "CORROBORATED",
+                f"active ({rec.effective_date.isoformat()} to {rec.expiration_date.isoformat()})",
+                "active",
+            )
+        return (
+            "INCONCLUSIVE",
+            "missing effective_date or expiration_date; historical license validity uncertain",
+            rec.status,
+        )
+
+    if rec.status == "expired":
+        if rec.effective_date is not None and rec.expiration_date is not None:
+            return (
+                "CORROBORATED",
+                f"valid on {tx.date_raw} (expired later on {rec.expiration_date.isoformat()})",
+                "valid_on_tx_date",
+            )
+        return (
+            "INCONCLUSIVE",
+            "expired license missing effective_date or expiration_date; historical validity uncertain",
+            rec.status,
+        )
+
+    # revoked / suspended / inactive without a revocation/suspension date in schema
+    return (
+        "INCONCLUSIVE",
+        f"license status {rec.status!r} has uncertain historical effective date on {tx.date_raw}",
+        rec.status,
     )
 
 
@@ -515,6 +681,18 @@ def _eval_license(
                 jurisdiction=vendor_rec.jurisdiction,
                 snapshot_source=snap.source,
             )
+        if vendor_rec.jurisdiction_norm not in snap.jurisdictions:
+            return _CheckOutcome(
+                rule_id="LICENSE_STATUS_CONFLICT",
+                status="INCONCLUSIVE",
+                note=(
+                    f"License snapshot {snap.source} does not cover jurisdiction "
+                    f"{vendor_rec.jurisdiction!r}."
+                ),
+                auth_id=vendor_rec.license_id,
+                jurisdiction=vendor_rec.jurisdiction,
+                snapshot_source=snap.source,
+            )
         return _CheckOutcome(
             rule_id="LICENSE_STATUS_CONFLICT",
             status="INCONCLUSIVE",
@@ -527,30 +705,26 @@ def _eval_license(
             snapshot_source=snap.source,
         )
 
-    statuses = {m.status for m in matches}
-    if len(statuses) > 1:
+    evaluated = [_eval_license_record(tx, rec) for rec in matches]
+    verdicts = {v for v, _, _ in evaluated}
+
+    if len(verdicts) > 1 or "INCONCLUSIVE" in verdicts:
         return _CheckOutcome(
             rule_id="LICENSE_STATUS_CONFLICT",
             status="INCONCLUSIVE",
             note=(
-                f"Ambiguous license snapshot records for {vendor_rec.license_id} "
-                f"({vendor_rec.jurisdiction}); manual verification required."
+                f"Ambiguous or uncertain license snapshot records for {vendor_rec.license_id} "
+                f"({vendor_rec.jurisdiction}) on {tx.date_raw}; manual verification required."
             ),
             auth_id=vendor_rec.license_id,
             jurisdiction=vendor_rec.jurisdiction,
             snapshot_source=snap.source,
         )
 
-    rec = matches[0]
-    expired_on_tx = rec.expiration_date is not None and tx.date > rec.expiration_date
-    not_yet_effective = rec.effective_date is not None and tx.date < rec.effective_date
+    detail = "; ".join(sorted({d for _, d, _ in evaluated}))
+    obs_status = sorted({st for _, _, st in evaluated})[0]
 
-    if rec.status in _LICENSE_CONFLICT_STATUSES or expired_on_tx or not_yet_effective:
-        detail = rec.status
-        if expired_on_tx and rec.expiration_date is not None:
-            detail = f"{rec.status} (expired {rec.expiration_date.isoformat()})"
-        elif not_yet_effective and rec.effective_date is not None:
-            detail = f"not yet effective until {rec.effective_date.isoformat()}"
+    if verdicts == {"CONTRADICTION"}:
         return _CheckOutcome(
             rule_id="LICENSE_STATUS_CONFLICT",
             status="CONTRADICTION",
@@ -560,35 +734,76 @@ def _eval_license(
             ),
             auth_id=vendor_rec.license_id,
             jurisdiction=vendor_rec.jurisdiction,
-            observed_status=rec.status,
-            snapshot_source=snap.source,
-        )
-
-    if rec.status == "active":
-        return _CheckOutcome(
-            rule_id="LICENSE_STATUS_CONFLICT",
-            status="CORROBORATED",
-            note=(
-                f"License {vendor_rec.license_id} ({vendor_rec.jurisdiction}) verified active on "
-                f"{tx.date_raw} per {snap.source}."
-            ),
-            auth_id=vendor_rec.license_id,
-            jurisdiction=vendor_rec.jurisdiction,
-            observed_status=rec.status,
+            observed_status=obs_status,
             snapshot_source=snap.source,
         )
 
     return _CheckOutcome(
         rule_id="LICENSE_STATUS_CONFLICT",
-        status="INCONCLUSIVE",
+        status="CORROBORATED",
         note=(
-            f"License {vendor_rec.license_id} ({vendor_rec.jurisdiction}) has unrecognized "
-            f"status {rec.status!r} in {snap.source}."
+            f"License {vendor_rec.license_id} ({vendor_rec.jurisdiction}) verified valid on "
+            f"{tx.date_raw} ({detail}) per {snap.source}."
         ),
         auth_id=vendor_rec.license_id,
         jurisdiction=vendor_rec.jurisdiction,
-        observed_status=rec.status,
+        observed_status=obs_status,
         snapshot_source=snap.source,
+    )
+
+
+def _eval_permit_record(tx: Transaction, rec: SnapshotRecord) -> tuple[str, str, str]:
+    """Evaluate a single authoritative permit snapshot record strictly against tx.date."""
+    if rec.status not in _PERMIT_VALID_STATUSES and rec.status not in _PERMIT_CONFLICT_STATUSES:
+        return ("INCONCLUSIVE", f"unrecognized status {rec.status!r}", rec.status)
+
+    if rec.status in {"void", "denied", "not_found"}:
+        return ("CONTRADICTION", rec.status, rec.status)
+
+    if rec.effective_date is not None and tx.date < rec.effective_date:
+        return (
+            "CONTRADICTION",
+            f"not yet issued until {rec.effective_date.isoformat()}",
+            "not_yet_issued",
+        )
+    if rec.expiration_date is not None and tx.date > rec.expiration_date:
+        return (
+            "CONTRADICTION",
+            f"expired {rec.expiration_date.isoformat()}",
+            "expired",
+        )
+
+    if rec.status in _PERMIT_VALID_STATUSES:
+        if rec.effective_date is not None and rec.expiration_date is not None:
+            return (
+                "CORROBORATED",
+                f"{rec.status} ({rec.effective_date.isoformat()} to {rec.expiration_date.isoformat()})",
+                rec.status,
+            )
+        return (
+            "INCONCLUSIVE",
+            "missing issued/effective or expiration date; historical permit validity uncertain",
+            rec.status,
+        )
+
+    if rec.status == "expired":
+        if rec.effective_date is not None and rec.expiration_date is not None:
+            return (
+                "CORROBORATED",
+                f"valid on {tx.date_raw} (expired later on {rec.expiration_date.isoformat()})",
+                "valid_on_tx_date",
+            )
+        return (
+            "INCONCLUSIVE",
+            "expired permit missing issued/effective or expiration date; historical validity uncertain",
+            rec.status,
+        )
+
+    # revoked without a revocation date in schema
+    return (
+        "INCONCLUSIVE",
+        f"permit status {rec.status!r} has uncertain historical effective date on {tx.date_raw}",
+        rec.status,
     )
 
 
@@ -625,85 +840,87 @@ def _eval_permit(
         (vendor_rec.permit_id_norm, vendor_rec.jurisdiction_norm), ()
     )
     if not matches:
-        if vendor_rec.jurisdiction_norm in snap.jurisdictions:
+        if tx.vendor_norm in snap.by_name_norm:
             return _CheckOutcome(
                 rule_id="PERMIT_NOT_CORROBORATED",
-                status="CONTRADICTION",
+                status="INCONCLUSIVE",
                 note=(
-                    f"Permit {vendor_rec.permit_id} ({vendor_rec.jurisdiction}) was not found "
-                    f"in {snap.source} (as of {snap.as_of_date})."
+                    f"Name-only match for {tx.vendor!r} in permits snapshot rejected; "
+                    f"authoritative permit {vendor_rec.permit_id} ({vendor_rec.jurisdiction}) "
+                    "did not match."
                 ),
                 auth_id=vendor_rec.permit_id,
                 jurisdiction=vendor_rec.jurisdiction,
-                observed_status="not_found",
+                snapshot_source=snap.source,
+            )
+        if vendor_rec.jurisdiction_norm not in snap.jurisdictions:
+            return _CheckOutcome(
+                rule_id="PERMIT_NOT_CORROBORATED",
+                status="INCONCLUSIVE",
+                note=(
+                    f"Permit snapshot {snap.source} does not cover jurisdiction "
+                    f"{vendor_rec.jurisdiction!r}."
+                ),
+                auth_id=vendor_rec.permit_id,
+                jurisdiction=vendor_rec.jurisdiction,
                 snapshot_source=snap.source,
             )
         return _CheckOutcome(
             rule_id="PERMIT_NOT_CORROBORATED",
-            status="INCONCLUSIVE",
+            status="CONTRADICTION",
             note=(
-                f"Permit snapshot {snap.source} does not cover jurisdiction "
-                f"{vendor_rec.jurisdiction!r}."
+                f"Permit {vendor_rec.permit_id} ({vendor_rec.jurisdiction}) was not found "
+                f"in {snap.source} (as of {snap.as_of_date})."
             ),
             auth_id=vendor_rec.permit_id,
             jurisdiction=vendor_rec.jurisdiction,
+            observed_status="not_found",
             snapshot_source=snap.source,
         )
 
-    statuses = {m.status for m in matches}
-    if len(statuses) > 1:
+    evaluated = [_eval_permit_record(tx, rec) for rec in matches]
+    verdicts = {v for v, _, _ in evaluated}
+
+    if len(verdicts) > 1 or "INCONCLUSIVE" in verdicts:
         return _CheckOutcome(
             rule_id="PERMIT_NOT_CORROBORATED",
             status="INCONCLUSIVE",
             note=(
-                f"Ambiguous permit snapshot records for {vendor_rec.permit_id} "
-                f"({vendor_rec.jurisdiction}); manual verification required."
+                f"Ambiguous or uncertain permit snapshot records for {vendor_rec.permit_id} "
+                f"({vendor_rec.jurisdiction}) on {tx.date_raw}; manual verification required."
             ),
             auth_id=vendor_rec.permit_id,
             jurisdiction=vendor_rec.jurisdiction,
             snapshot_source=snap.source,
         )
 
-    rec = matches[0]
-    expired_on_tx = rec.expiration_date is not None and tx.date > rec.expiration_date
-    if rec.status in _PERMIT_CONFLICT_STATUSES or expired_on_tx:
+    detail = "; ".join(sorted({d for _, d, _ in evaluated}))
+    obs_status = sorted({st for _, _, st in evaluated})[0]
+
+    if verdicts == {"CONTRADICTION"}:
         return _CheckOutcome(
             rule_id="PERMIT_NOT_CORROBORATED",
             status="CONTRADICTION",
             note=(
                 f"Permit {vendor_rec.permit_id} ({vendor_rec.jurisdiction}) status conflict on "
-                f"{tx.date_raw}: {rec.status} per {snap.source}."
+                f"{tx.date_raw}: {detail} per {snap.source}."
             ),
             auth_id=vendor_rec.permit_id,
             jurisdiction=vendor_rec.jurisdiction,
-            observed_status=rec.status,
-            snapshot_source=snap.source,
-        )
-
-    if rec.status in _PERMIT_VALID_STATUSES:
-        return _CheckOutcome(
-            rule_id="PERMIT_NOT_CORROBORATED",
-            status="CORROBORATED",
-            note=(
-                f"Permit {vendor_rec.permit_id} ({vendor_rec.jurisdiction}) verified "
-                f"{rec.status} on {tx.date_raw} per {snap.source}."
-            ),
-            auth_id=vendor_rec.permit_id,
-            jurisdiction=vendor_rec.jurisdiction,
-            observed_status=rec.status,
+            observed_status=obs_status,
             snapshot_source=snap.source,
         )
 
     return _CheckOutcome(
         rule_id="PERMIT_NOT_CORROBORATED",
-        status="INCONCLUSIVE",
+        status="CORROBORATED",
         note=(
-            f"Permit {vendor_rec.permit_id} ({vendor_rec.jurisdiction}) has unrecognized "
-            f"status {rec.status!r} in {snap.source}."
+            f"Permit {vendor_rec.permit_id} ({vendor_rec.jurisdiction}) verified "
+            f"{obs_status} on {tx.date_raw} ({detail}) per {snap.source}."
         ),
         auth_id=vendor_rec.permit_id,
         jurisdiction=vendor_rec.jurisdiction,
-        observed_status=rec.status,
+        observed_status=obs_status,
         snapshot_source=snap.source,
     )
 

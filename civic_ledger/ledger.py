@@ -75,6 +75,7 @@ class Transaction:
 class LoadedLedger:
     transactions: tuple[Transaction, ...]
     ledger_sha256: str
+    available_columns: frozenset[str] = frozenset()
 
 
 def normalize_key(value: str) -> str:
@@ -253,4 +254,8 @@ def load_ledger(path: Path, policy: AuditPolicy) -> LoadedLedger:
             )
         )
 
-    return LoadedLedger(transactions=tuple(transactions), ledger_sha256=ledger_sha256)
+    return LoadedLedger(
+        transactions=tuple(transactions),
+        ledger_sha256=ledger_sha256,
+        available_columns=frozenset(header),
+    )

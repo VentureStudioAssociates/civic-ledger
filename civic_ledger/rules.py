@@ -633,8 +633,8 @@ def _check_self_approval(txs: tuple[Transaction, ...], policy: AuditPolicy) -> l
                 evidence_status="NOT_CHECKED",
                 rationale=(
                     f"Disbursement of {format_cents(tx.amount_cents)} to {tx.vendor} recorded "
-                    f"matching entered_by ({tx.entered_by!r}) and approved_by ({tx.approved_by!r}) "
-                    "values, indicating a separation-of-duties control event."
+                    "matching entered_by and approved_by values on the same transaction "
+                    "(identifiers redacted), indicating a separation-of-duties control event."
                 ),
                 calculation={
                     "amount_cents": tx.amount_cents,
@@ -706,8 +706,23 @@ def run_audit(ledger: LoadedLedger, policy: AuditPolicy) -> AuditResult:
     fee_findings, fee_skipped = _check_fee_spike(txs, policy)
     approval_findings = _check_missing_approval(txs, policy)
     round_findings = _check_round_number_repeat(txs, policy, dup_ids | split_ids)
-    self_approval_findings = _check_self_approval(txs, policy)
-    bank_change_findings = _check_pre_payout_bank_change(txs, policy)
+    rules_evaluated: list[str] = [
+        "DUP_INVOICE",
+        "SPLIT_THRESHOLD",
+        "RESERVE_DRIFT",
+        "FEE_SPIKE",
+        "MISSING_APPROVAL",
+        "ROUND_NUMBER_REPEAT",
+    ]
+    self_approval_findings: list[Finding] = []
+    if {"entered_by", "approved_by"}.issubset(ledger.available_columns):
+        rules_evaluated.append("SELF_APPROVAL")
+        self_approval_findings = _check_self_approval(txs, policy)
+
+    bank_change_findings: list[Finding] = []
+    if "bank_account_changed_date" in ledger.available_columns:
+        rules_evaluated.append("PRE_PAYOUT_BANK_CHANGE")
+        bank_change_findings = _check_pre_payout_bank_change(txs, policy)
 
     all_findings = (
         dup_findings
@@ -729,5 +744,5 @@ def run_audit(ledger: LoadedLedger, policy: AuditPolicy) -> AuditResult:
     return AuditResult(
         findings=tuple(all_findings),
         skipped_checks=tuple(fee_skipped),
-        rules_evaluated=INTERNAL_RULE_ORDER,
+        rules_evaluated=tuple(rules_evaluated),
     )

@@ -19,7 +19,7 @@ Civic Ledger is a zero-dependency Python CLI and offline board-review toolkit th
 Requires Python 3.11+. No third-party packages, API keys, or internet access required.
 
 ```bash
-git clone https://github.com/VentureStudioAssociates/civic-ledger.git
+git clone <repository-url> civic-ledger
 cd civic-ledger
 python3 -m civic_ledger demo
 # Open audit-output/audit_report.html in any browser (works completely offline)

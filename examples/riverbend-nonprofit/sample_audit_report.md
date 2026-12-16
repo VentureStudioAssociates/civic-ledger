@@ -25,8 +25,6 @@
 | `FEE_SPIKE` | 1 | Needs review |
 | `MISSING_APPROVAL` | 1 | Needs review |
 | `ROUND_NUMBER_REPEAT` | 0 | No findings |
-| `SELF_APPROVAL` | 0 | No findings |
-| `PRE_PAYOUT_BANK_CHANGE` | 0 | No findings |
 
 ## Findings for Board Review
 
@@ -97,6 +95,6 @@
 
 ## What Was Checked & Skipped
 
-- **Rules evaluated:** `DUP_INVOICE`, `SPLIT_THRESHOLD`, `RESERVE_DRIFT`, `FEE_SPIKE`, `MISSING_APPROVAL`, `ROUND_NUMBER_REPEAT`, `SELF_APPROVAL`, `PRE_PAYOUT_BANK_CHANGE`
+- **Rules evaluated:** `DUP_INVOICE`, `SPLIT_THRESHOLD`, `RESERVE_DRIFT`, `FEE_SPIKE`, `MISSING_APPROVAL`, `ROUND_NUMBER_REPEAT`
 - **Skipped checks:** None.
 - **Human verification checklist:** Confirm original vendor invoices, check images or bank statements, and board meeting minutes before taking action on any flagged row.
