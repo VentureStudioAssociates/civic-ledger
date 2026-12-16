@@ -1,5 +1,5 @@
 date,transaction_id,vendor,invoice_id,amount,category,fund,payment_method,approval_id,project_id,description
-2025-06-01,BT03-001,Alderbrook HOA Dues,DUES-2025-06,-19200.00,hoa_dues,operating,ach,AUTO-DUES,,Monthly homeowner assessment deposits
-2025-06-05,BT03-002,Willamette Grounds Care,INV-WG-301,1425.00,landscaping,operating,ach,BOARD-2025-03,,Monthly common area landscaping maintenance
-2025-06-10,BT03-003,Ironclad Paving & Grading LLC,INV-IP-771,3100.00,capital_repair,reserve,check,,PRJ-DRIVE-03,South entrance asphalt patching and sealcoat
-2025-06-18,BT03-004,Pacific Northwest Electric,UTIL-2025-06,612.40,utilities,operating,ach,AUTO-UTIL,,Monthly common-area lighting electric bill
+2025-06-01,BT03-001,SYN-BT03-HOA-DUES,DUES-2025-06,-19200.00,hoa_dues,operating,ach,AUTO-DUES,,Monthly homeowner assessment deposits
+2025-06-05,BT03-002,SYN-BT-ENTITY-15,INV-WG-301,1425.00,landscaping,operating,ach,BOARD-2025-03,,Monthly common area landscaping maintenance
+2025-06-10,BT03-003,SYN-BT-ENTITY-07,INV-IP-771,3100.00,capital_repair,reserve,check,,PRJ-DRIVE-03,South entrance asphalt patching and sealcoat
+2025-06-18,BT03-004,SYN-BT03-ENTITY-01,UTIL-2025-06,612.40,utilities,operating,ach,AUTO-UTIL,,Monthly common-area lighting electric bill

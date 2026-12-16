@@ -1,9 +1,9 @@
 date,transaction_id,vendor,invoice_id,amount,category,fund,payment_method,approval_id,project_id,description
-2025-08-01,BT05-001,Bayside Terrace HOA Dues,DUES-2025-08,-20500.00,hoa_dues,operating,ach,AUTO-DUES,,Monthly homeowner assessment deposits
-2025-08-02,BT05-002,Meridian Advisory Services LLC,RET-2025-01,700.00,administrative,operating,ach,,,Weekend operations retainer disbursement 1 (Sat)
-2025-08-05,BT05-003,Valley Irrigation Supply,INV-VI-8820,1340.50,landscaping,operating,check,BOARD-2025-52,,Drip manifold and valve assembly replacement
-2025-08-10,BT05-004,Meridian Advisory Services LLC,RET-2025-02,700.00,administrative,operating,ach,,,Weekend operations retainer disbursement 2 (Sun)
-2025-08-17,BT05-005,Meridian Advisory Services LLC,RET-2025-03,700.00,administrative,operating,ach,,,Weekend operations retainer disbursement 3 (Sun)
-2025-08-19,BT05-006,Valley Irrigation Supply,INV-VI-8820,1340.50,landscaping,operating,check,BOARD-2025-55,,Drip manifold and valve assembly replacement (duplicate billing)
-2025-08-24,BT05-007,Meridian Advisory Services LLC,RET-2025-04,700.00,administrative,operating,ach,,,Weekend operations retainer disbursement 4 (Sun)
-2025-08-28,BT05-008,Coastal Water Utility,UTIL-2025-08,718.90,utilities,operating,ach,AUTO-UTIL,,Monthly common-area water utility
+2025-08-01,BT05-001,SYN-BT05-HOA-DUES,DUES-2025-08,-20500.00,hoa_dues,operating,ach,AUTO-DUES,,Monthly homeowner assessment deposits
+2025-08-02,BT05-002,SYN-BT05-ENTITY-02,RET-2025-01,700.00,administrative,operating,ach,,,Weekend operations retainer disbursement 1 (Sat)
+2025-08-05,BT05-003,SYN-BT-ENTITY-14,INV-VI-8820,1340.50,landscaping,operating,check,BOARD-2025-52,,Drip manifold and valve assembly replacement
+2025-08-10,BT05-004,SYN-BT05-ENTITY-02,RET-2025-02,700.00,administrative,operating,ach,,,Weekend operations retainer disbursement 2 (Sun)
+2025-08-17,BT05-005,SYN-BT05-ENTITY-02,RET-2025-03,700.00,administrative,operating,ach,,,Weekend operations retainer disbursement 3 (Sun)
+2025-08-19,BT05-006,SYN-BT-ENTITY-14,INV-VI-8820,1340.50,landscaping,operating,check,BOARD-2025-55,,Drip manifold and valve assembly replacement (duplicate billing)
+2025-08-24,BT05-007,SYN-BT05-ENTITY-02,RET-2025-04,700.00,administrative,operating,ach,,,Weekend operations retainer disbursement 4 (Sun)
+2025-08-28,BT05-008,SYN-BT-UTILITY-02,UTIL-2025-08,718.90,utilities,operating,ach,AUTO-UTIL,,Monthly common-area water utility

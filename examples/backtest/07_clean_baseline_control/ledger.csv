@@ -1,15 +1,15 @@
 date,transaction_id,vendor,invoice_id,amount,category,fund,payment_method,approval_id,project_id,description,entered_by,approved_by,bank_account_changed_date
-2025-01-01,BT07-001,Suncrest HOA Dues,DUES-2025-01,-22000.00,hoa_dues,operating,ach,AUTO-DUES,,January homeowner assessment deposits,acct_ops_01,acct_treasurer_02,
-2025-01-02,BT07-002,Harbor Crest Property Mgmt,MGMT-2025-01,1800.00,management_fee,operating,ach,BOARD-2025-01,,January management fee,acct_ops_01,acct_treasurer_02,
-2025-01-12,BT07-003,Metro Water & Sewer District,UTIL-2025-01,790.40,utilities,operating,ach,AUTO-UTIL,,January common-area water utility,acct_ops_01,acct_treasurer_02,
-2025-02-01,BT07-004,Suncrest HOA Dues,DUES-2025-02,-22000.00,hoa_dues,operating,ach,AUTO-DUES,,February homeowner assessment deposits,acct_ops_01,acct_treasurer_02,
-2025-02-02,BT07-005,Harbor Crest Property Mgmt,MGMT-2025-02,1800.00,management_fee,operating,ach,BOARD-2025-01,,February management fee,acct_ops_01,acct_treasurer_02,
-2025-02-14,BT07-006,Evergreen Landscape Care,INV-EL-201,1125.00,landscaping,operating,ach,BOARD-2025-04,,February seasonal grounds care,acct_ops_01,acct_treasurer_02,2024-06-15
-2025-03-01,BT07-007,Suncrest HOA Dues,DUES-2025-03,-22000.00,hoa_dues,operating,ach,AUTO-DUES,,March homeowner assessment deposits,acct_ops_01,acct_treasurer_02,
-2025-03-02,BT07-008,Harbor Crest Property Mgmt,MGMT-2025-03,1800.00,management_fee,operating,ach,BOARD-2025-01,,March management fee,acct_ops_01,acct_treasurer_02,
-2025-03-15,BT07-009,Suncrest Reserve Transfer,XFER-2025-03,4000.00,internal_transfer,operating,transfer,BOARD-2025-01,,Quarterly reserve contribution transfer,acct_ops_01,acct_treasurer_02,
-2025-04-01,BT07-010,Suncrest HOA Dues,DUES-2025-04,-22000.00,hoa_dues,operating,ach,AUTO-DUES,,April homeowner assessment deposits,acct_ops_01,acct_treasurer_02,
-2025-04-02,BT07-011,Harbor Crest Property Mgmt,MGMT-2025-04,1850.00,management_fee,operating,ach,BOARD-2025-01,,April management fee (contractual 2.8% CPI adjustment),acct_ops_01,acct_treasurer_02,
-2025-04-10,BT07-012,Summit Roof & Gutter Systems,INV-SR-410,6400.00,capital_repair,reserve,check,BOARD-2025-11,PRJ-ROOF-01,Building A gutter and flashing replacement (permitted),acct_ops_01,acct_treasurer_02,2024-08-01
-2025-04-18,BT07-013,Clearwater Pool Maintenance,INV-CP-418,865.00,general_maintenance,operating,ach,BOARD-2025-12,,Spring pool opening and filtration service,acct_ops_01,acct_treasurer_02,
-2025-04-25,BT07-014,Civic Mutual HOA Insurance,INS-2025-04,1720.00,insurance,operating,ach,BOARD-2025-01,,Monthly master property insurance installment,acct_ops_01,acct_treasurer_02,
+2025-01-01,BT07-001,SYN-BT07-HOA-DUES,DUES-2025-01,-22000.00,hoa_dues,operating,ach,AUTO-DUES,,January homeowner assessment deposits,acct_ops_01,acct_treasurer_02,
+2025-01-02,BT07-002,SYN-BT-ENTITY-05,MGMT-2025-01,1800.00,management_fee,operating,ach,BOARD-2025-01,,January management fee,acct_ops_01,acct_treasurer_02,
+2025-01-12,BT07-003,SYN-BT-UTILITY-04,UTIL-2025-01,790.40,utilities,operating,ach,AUTO-UTIL,,January common-area water utility,acct_ops_01,acct_treasurer_02,
+2025-02-01,BT07-004,SYN-BT07-HOA-DUES,DUES-2025-02,-22000.00,hoa_dues,operating,ach,AUTO-DUES,,February homeowner assessment deposits,acct_ops_01,acct_treasurer_02,
+2025-02-02,BT07-005,SYN-BT-ENTITY-05,MGMT-2025-02,1800.00,management_fee,operating,ach,BOARD-2025-01,,February management fee,acct_ops_01,acct_treasurer_02,
+2025-02-14,BT07-006,SYN-BT-ENTITY-04,INV-EL-201,1125.00,landscaping,operating,ach,BOARD-2025-04,,February seasonal grounds care,acct_ops_01,acct_treasurer_02,2024-06-15
+2025-03-01,BT07-007,SYN-BT07-HOA-DUES,DUES-2025-03,-22000.00,hoa_dues,operating,ach,AUTO-DUES,,March homeowner assessment deposits,acct_ops_01,acct_treasurer_02,
+2025-03-02,BT07-008,SYN-BT-ENTITY-05,MGMT-2025-03,1800.00,management_fee,operating,ach,BOARD-2025-01,,March management fee,acct_ops_01,acct_treasurer_02,
+2025-03-15,BT07-009,SYN-BT07-RESERVE-XFER,XFER-2025-03,4000.00,internal_transfer,operating,transfer,BOARD-2025-01,,Quarterly reserve contribution transfer,acct_ops_01,acct_treasurer_02,
+2025-04-01,BT07-010,SYN-BT07-HOA-DUES,DUES-2025-04,-22000.00,hoa_dues,operating,ach,AUTO-DUES,,April homeowner assessment deposits,acct_ops_01,acct_treasurer_02,
+2025-04-02,BT07-011,SYN-BT-ENTITY-05,MGMT-2025-04,1850.00,management_fee,operating,ach,BOARD-2025-01,,April management fee (contractual 2.8% CPI adjustment),acct_ops_01,acct_treasurer_02,
+2025-04-10,BT07-012,SYN-BT-ENTITY-12,INV-SR-410,6400.00,capital_repair,reserve,check,BOARD-2025-11,PRJ-ROOF-01,Building A gutter and flashing replacement (permitted),acct_ops_01,acct_treasurer_02,2024-08-01
+2025-04-18,BT07-013,SYN-BT-ENTITY-03,INV-CP-418,865.00,general_maintenance,operating,ach,BOARD-2025-12,,Spring pool opening and filtration service,acct_ops_01,acct_treasurer_02,
+2025-04-25,BT07-014,SYN-BT-INSURER-01,INS-2025-04,1720.00,insurance,operating,ach,BOARD-2025-01,,Monthly master property insurance installment,acct_ops_01,acct_treasurer_02,

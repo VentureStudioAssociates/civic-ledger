@@ -1,9 +1,9 @@
 date,transaction_id,vendor,invoice_id,amount,category,fund,payment_method,approval_id,project_id,description
-2025-04-01,BT01-001,Cedar Ridge HOA Dues,DUES-2025-04,-18500.00,hoa_dues,operating,ach,AUTO-DUES,,Monthly homeowner assessment deposits
-2025-04-01,BT01-002,Harbor Crest Property Mgmt,MGMT-2025-04,1950.00,management_fee,operating,ach,BOARD-2025-01,,Monthly contracted property management fee
-2025-04-02,BT01-003,Metro Water & Sewer District,UTIL-2025-04,842.35,utilities,operating,ach,AUTO-UTIL,,Monthly common-area water utility
-2025-04-02,BT01-004,Summit Gate & Fencing LLC,INV-SG-101,1200.00,general_maintenance,operating,check,,PRJ-GATE-01,Perimeter gate operator parts phase 1
-2025-04-04,BT01-005,Summit Gate & Fencing LLC,INV-SG-102,1150.00,general_maintenance,operating,check,,PRJ-GATE-01,Perimeter gate installation labor phase 2
-2025-04-07,BT01-006,Summit Gate & Fencing LLC,INV-SG-103,1100.00,general_maintenance,operating,check,,PRJ-GATE-01,Perimeter gate access panel phase 3
-2025-04-15,BT01-007,Evergreen Landscape Care,INV-EL-402,975.00,landscaping,operating,ach,BOARD-2025-02,,Monthly common grounds mowing and edging
-2025-04-20,BT01-008,Cedar Ridge Reserve Transfer,XFER-2025-04,3500.00,internal_transfer,operating,transfer,BOARD-2025-01,,Scheduled monthly reserve fund contribution
+2025-04-01,BT01-001,SYN-BT01-HOA-DUES,DUES-2025-04,-18500.00,hoa_dues,operating,ach,AUTO-DUES,,Monthly homeowner assessment deposits
+2025-04-01,BT01-002,SYN-BT-ENTITY-05,MGMT-2025-04,1950.00,management_fee,operating,ach,BOARD-2025-01,,Monthly contracted property management fee
+2025-04-02,BT01-003,SYN-BT-UTILITY-04,UTIL-2025-04,842.35,utilities,operating,ach,AUTO-UTIL,,Monthly common-area water utility
+2025-04-02,BT01-004,SYN-BT-ENTITY-11,INV-SG-101,1200.00,general_maintenance,operating,check,,PRJ-GATE-01,Perimeter gate operator parts phase 1
+2025-04-04,BT01-005,SYN-BT-ENTITY-11,INV-SG-102,1150.00,general_maintenance,operating,check,,PRJ-GATE-01,Perimeter gate installation labor phase 2
+2025-04-07,BT01-006,SYN-BT-ENTITY-11,INV-SG-103,1100.00,general_maintenance,operating,check,,PRJ-GATE-01,Perimeter gate access panel phase 3
+2025-04-15,BT01-007,SYN-BT-ENTITY-04,INV-EL-402,975.00,landscaping,operating,ach,BOARD-2025-02,,Monthly common grounds mowing and edging
+2025-04-20,BT01-008,SYN-BT01-RESERVE-XFER,XFER-2025-04,3500.00,internal_transfer,operating,transfer,BOARD-2025-01,,Scheduled monthly reserve fund contribution

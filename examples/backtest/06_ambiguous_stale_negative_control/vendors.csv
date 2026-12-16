@@ -1,4 +1,4 @@
 vendor,jurisdiction,entity_id,license_id,permit_id,requires_license,requires_permit
-Harborline Maintenance Group,US-CA,,,,true,false
-Timberline Roofing Corp,US-CA,CA-SOS-55100,CA-CSLB-55100,PRM-SYN-55100,true,true
-Metro Gas & Electric,US-CA,,,,false,false
+SYN-BT-ENTITY-06,US-CA,,,,true,false
+SYN-BT-ENTITY-13,US-CA,CA-SOS-55100,CA-CSLB-55100,PRM-SYN-55100,true,true
+SYN-BT-UTILITY-03,US-CA,,,,false,false

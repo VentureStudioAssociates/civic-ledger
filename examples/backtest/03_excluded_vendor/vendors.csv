@@ -1,4 +1,4 @@
 vendor,jurisdiction,entity_id,license_id,permit_id,requires_license,requires_permit
-Ironclad Paving & Grading LLC,US-OR,OR-REG-77401,OR-CCB-77401,,true,false
-Willamette Grounds Care,US-OR,OR-REG-11205,OR-CCB-11205,,true,false
-Pacific Northwest Electric,US-OR,,,,false,false
+SYN-BT-ENTITY-07,US-OR,OR-REG-77401,OR-CCB-77401,,true,false
+SYN-BT-ENTITY-15,US-OR,OR-REG-11205,OR-CCB-11205,,true,false
+SYN-BT03-ENTITY-01,US-OR,,,,false,false
