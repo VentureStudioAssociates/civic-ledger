@@ -1,0 +1,15 @@
+{
+  "snapshot_type": "municipal_permits",
+  "as_of_date": "2025-12-31",
+  "source": "Synthetic Municipal Building Permits Snapshot (Backtest Scenario 02)",
+  "records": [
+    {
+      "permit_id": "PRM-SYN-2025-4410",
+      "jurisdiction": "US-WA",
+      "business_name": "Cascade Plumbing & Mechanical",
+      "status": "issued",
+      "issued_date": "2025-04-20",
+      "expiration_date": "2025-11-30"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "snapshot_type": "contractor_licenses",
+  "as_of_date": "2025-12-31",
+  "source": "Synthetic State Contractor License Registry (Backtest Scenario 07)",
+  "records": [
+    {
+      "license_id": "CA-CSLB-310400",
+      "jurisdiction": "US-CA",
+      "business_name": "Summit Roof & Gutter Systems",
+      "status": "active",
+      "effective_date": "2023-01-01",
+      "expiration_date": "2027-01-01"
+    },
+    {
+      "license_id": "CA-CSLB-210488",
+      "jurisdiction": "US-CA",
+      "business_name": "Evergreen Landscape Care",
+      "status": "active",
+      "effective_date": "2022-01-01",
+      "expiration_date": "2026-12-31"
+    },
+    {
+      "license_id": "CA-CSLB-198301",
+      "jurisdiction": "US-CA",
+      "business_name": "Clearwater Pool Maintenance",
+      "status": "active",
+      "effective_date": "2023-06-01",
+      "expiration_date": "2027-06-01"
+    }
+  ]
+}

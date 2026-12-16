@@ -1,0 +1,5 @@
+date,transaction_id,vendor,invoice_id,amount,category,fund,payment_method,approval_id,project_id,description
+2025-08-01,BT06-001,Meadowview HOA Dues,DUES-2025-08,-16800.00,hoa_dues,operating,ach,AUTO-DUES,,Monthly homeowner assessment deposits
+2025-08-15,BT06-002,Harborline Maintenance Group,INV-HM-104,2600.00,general_maintenance,operating,check,,,Exterior stairwell handrail repainting (name-only vendor; no authoritative IDs)
+2025-09-15,BT06-003,Timberline Roofing Corp,INV-TR-220,2800.00,capital_repair,reserve,check,,PRJ-ROOF-11,Carport flashing repair (transaction post-dates stale 2025-08-31 snapshots)
+2025-09-20,BT06-004,Metro Gas & Electric,UTIL-2025-09,590.25,utilities,operating,ach,AUTO-UTIL,,Monthly common-area utility bill

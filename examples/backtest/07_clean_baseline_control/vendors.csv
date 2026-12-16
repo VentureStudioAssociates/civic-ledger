@@ -1,0 +1,7 @@
+vendor,jurisdiction,entity_id,license_id,permit_id,requires_license,requires_permit
+Summit Roof & Gutter Systems,US-CA,CA-SOS-310400,CA-CSLB-310400,PRM-SYN-2025-3104,true,true
+Evergreen Landscape Care,US-CA,CA-SOS-210488,CA-CSLB-210488,,true,false
+Clearwater Pool Maintenance,US-CA,CA-SOS-198301,CA-CSLB-198301,,true,false
+Harbor Crest Property Mgmt,US-CA,,,,false,false
+Metro Water & Sewer District,US-CA,,,,false,false
+Civic Mutual HOA Insurance,US-CA,,,,false,false

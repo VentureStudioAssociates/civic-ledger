@@ -1,0 +1,15 @@
+{
+  "snapshot_type": "municipal_permits",
+  "as_of_date": "2025-08-31",
+  "source": "Synthetic Municipal Building Permits Snapshot (Backtest Scenario 06 - Stale Snapshot)",
+  "records": [
+    {
+      "permit_id": "PRM-SYN-00001",
+      "jurisdiction": "US-CA",
+      "business_name": "Baseline Permitted Contractor Co",
+      "status": "issued",
+      "issued_date": "2025-01-15",
+      "expiration_date": "2025-12-31"
+    }
+  ]
+}
