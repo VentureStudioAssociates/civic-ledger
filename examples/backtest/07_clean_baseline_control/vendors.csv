@@ -1,0 +1,7 @@
+vendor,jurisdiction,entity_id,license_id,permit_id,requires_license,requires_permit
+SYN-BT-ENTITY-12,US-CA,CA-SOS-310400,CA-CSLB-310400,PRM-SYN-2025-3104,true,true
+SYN-BT-ENTITY-04,US-CA,CA-SOS-210488,CA-CSLB-210488,,true,false
+SYN-BT-ENTITY-03,US-CA,CA-SOS-198301,CA-CSLB-198301,,true,false
+SYN-BT-ENTITY-05,US-CA,,,,false,false
+SYN-BT-UTILITY-04,US-CA,,,,false,false
+SYN-BT-INSURER-01,US-CA,,,,false,false

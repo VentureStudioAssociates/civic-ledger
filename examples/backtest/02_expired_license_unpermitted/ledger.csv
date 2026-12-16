@@ -1,0 +1,5 @@
+date,transaction_id,vendor,invoice_id,amount,category,fund,payment_method,approval_id,project_id,description
+2025-05-01,BT02-001,SYN-BT02-HOA-DUES,DUES-2025-05,-21000.00,hoa_dues,operating,ach,AUTO-DUES,,Monthly homeowner assessment deposits
+2025-05-05,BT02-002,SYN-BT-ENTITY-02,INV-CP-510,3250.00,capital_repair,reserve,ach,BOARD-2025-18,PRJ-MAIN-05,Mainline backflow assembly replacement
+2025-05-15,BT02-003,SYN-BT-ENTITY-01,INV-CSR-209,4200.00,capital_repair,reserve,check,,PRJ-ROOF-09,Building B structural roof decking repair
+2025-05-20,BT02-004,SYN-BT-INSURER-02,INS-2025-05,1640.00,insurance,operating,ach,BOARD-2025-01,,Monthly master property insurance installment

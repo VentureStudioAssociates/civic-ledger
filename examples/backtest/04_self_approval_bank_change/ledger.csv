@@ -1,0 +1,6 @@
+date,transaction_id,vendor,invoice_id,amount,category,fund,payment_method,approval_id,project_id,description,entered_by,approved_by,bank_account_changed_date
+2025-07-01,BT04-001,SYN-BT04-HOA-DUES,DUES-2025-07,-17400.00,hoa_dues,operating,ach,AUTO-DUES,,Monthly homeowner assessment deposits,acct_ops_01,acct_treasurer_02,
+2025-07-03,BT04-002,SYN-BT-ENTITY-10,INV-SJ-114,920.00,general_maintenance,operating,ach,BOARD-2025-40,,Clubhouse and corridor janitorial service,acct_ops_01,acct_treasurer_02,2025-01-10
+2025-07-08,BT04-003,SYN-BT-ENTITY-09,INV-RF-208,1850.00,general_maintenance,operating,ach,APPR-2025-41,,Emergency lobby HVAC condenser replacement,acct_ops_01,acct_ops_01,
+2025-07-14,BT04-004,SYN-BT-ENTITY-08,INV-PE-905,2200.00,general_maintenance,operating,ach,APPR-2025-42,,Quarterly elevator hoistway safety inspection,acct_ops_01,acct_treasurer_02,2025-07-11
+2025-07-22,BT04-005,SYN-BT-UTILITY-01,UTIL-2025-07,540.00,utilities,operating,ach,AUTO-UTIL,,Monthly waste collection service,acct_ops_01,acct_treasurer_02,

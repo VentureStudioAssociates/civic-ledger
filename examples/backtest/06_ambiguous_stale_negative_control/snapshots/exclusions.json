@@ -1,0 +1,23 @@
+{
+  "snapshot_type": "public_exclusions",
+  "as_of_date": "2025-08-31",
+  "source": "Synthetic Public Exclusion Registry (Backtest Scenario 06 - Stale Snapshot)",
+  "records": [
+    {
+      "entity_id": "CA-SOS-99901",
+      "jurisdiction": "US-CA",
+      "business_name": "SYN-BT-ENTITY-06",
+      "status": "active",
+      "effective_date": "2024-01-01",
+      "expiration_date": "2027-01-01"
+    },
+    {
+      "entity_id": "CA-SOS-55100",
+      "jurisdiction": "US-CA",
+      "business_name": "SYN-BT-ENTITY-13",
+      "status": "active",
+      "effective_date": "2024-01-01",
+      "expiration_date": "2027-01-01"
+    }
+  ]
+}

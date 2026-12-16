@@ -1,0 +1,15 @@
+{
+  "snapshot_type": "public_exclusions",
+  "as_of_date": "2025-12-31",
+  "source": "Synthetic Public Exclusion Registry (Backtest Scenario 07)",
+  "records": [
+    {
+      "entity_id": "CA-SOS-999888",
+      "jurisdiction": "US-CA",
+      "business_name": "Unrelated Synthetic Excluded Corp",
+      "status": "active",
+      "effective_date": "2024-01-01",
+      "expiration_date": "2027-01-01"
+    }
+  ]
+}

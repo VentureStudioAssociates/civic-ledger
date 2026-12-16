@@ -141,7 +141,7 @@ pip install -e ".[dev]"
 pytest
 ```
 
-See [`docs/ROADMAP.md`](docs/ROADMAP.md) for Q1–Q4 milestones and explicit non-goals.
+See [`docs/BACKTEST.md`](docs/BACKTEST.md) for the 7-scenario offline HOA typology backtest suite, and [`docs/ROADMAP.md`](docs/ROADMAP.md) for Q1–Q4 milestones and explicit non-goals.
 
 ## Licensing
 

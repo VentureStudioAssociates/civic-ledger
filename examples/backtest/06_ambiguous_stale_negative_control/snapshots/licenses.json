@@ -1,0 +1,23 @@
+{
+  "snapshot_type": "contractor_licenses",
+  "as_of_date": "2025-08-31",
+  "source": "Synthetic State Contractor License Registry (Backtest Scenario 06 - Stale Snapshot)",
+  "records": [
+    {
+      "license_id": "CA-CSLB-99901",
+      "jurisdiction": "US-CA",
+      "business_name": "SYN-BT-ENTITY-06",
+      "status": "revoked",
+      "effective_date": "2021-01-01",
+      "expiration_date": "2024-12-31"
+    },
+    {
+      "license_id": "CA-CSLB-55100",
+      "jurisdiction": "US-CA",
+      "business_name": "SYN-BT-ENTITY-13",
+      "status": "expired",
+      "effective_date": "2022-01-01",
+      "expiration_date": "2025-06-30"
+    }
+  ]
+}
