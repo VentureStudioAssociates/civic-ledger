@@ -9,14 +9,60 @@ from datetime import timedelta
 from civic_ledger.config import AuditPolicy
 from civic_ledger.ledger import LoadedLedger, Transaction, format_cents
 
-RULE_ORDER: tuple[str, ...] = (
+INTERNAL_RULE_ORDER: tuple[str, ...] = (
     "DUP_INVOICE",
     "SPLIT_THRESHOLD",
     "RESERVE_DRIFT",
     "FEE_SPIKE",
     "MISSING_APPROVAL",
     "ROUND_NUMBER_REPEAT",
+    "SELF_APPROVAL",
+    "PRE_PAYOUT_BANK_CHANGE",
 )
+
+CORROBORATION_RULE_ORDER: tuple[str, ...] = (
+    "EXCLUSION_MATCH_REVIEW",
+    "LICENSE_STATUS_CONFLICT",
+    "PERMIT_NOT_CORROBORATED",
+)
+
+RULE_ORDER: tuple[str, ...] = INTERNAL_RULE_ORDER + CORROBORATION_RULE_ORDER
+
+PRIORITIES: tuple[str, ...] = ("P0", "P1", "P2", "P3")
+PRIORITY_RANK: dict[str, int] = {p: idx for idx, p in enumerate(PRIORITIES)}
+
+EVIDENCE_STATUSES: tuple[str, ...] = (
+    "CORROBORATED",
+    "CONTRADICTION",
+    "INCONCLUSIVE",
+    "NOT_APPLICABLE",
+    "NOT_CHECKED",
+)
+
+BASE_RULE_PRIORITY: dict[str, str] = {
+    "DUP_INVOICE": "P1",
+    "SPLIT_THRESHOLD": "P2",
+    "RESERVE_DRIFT": "P2",
+    "FEE_SPIKE": "P2",
+    "MISSING_APPROVAL": "P2",
+    "ROUND_NUMBER_REPEAT": "P3",
+    "SELF_APPROVAL": "P1",
+    "PRE_PAYOUT_BANK_CHANGE": "P1",
+    "EXCLUSION_MATCH_REVIEW": "P0",
+    "LICENSE_STATUS_CONFLICT": "P1",
+    "PERMIT_NOT_CORROBORATED": "P2",
+}
+
+
+def escalate_priority(priority: str, *, to_p0: bool = False) -> str:
+    """Escalate a finding's review priority deterministically on corroboration contradiction."""
+    if to_p0:
+        return "P0"
+    if priority == "P3":
+        return "P2"
+    if priority == "P2":
+        return "P1"
+    return priority
 
 
 @dataclass(frozen=True)
@@ -56,12 +102,18 @@ class Finding:
     calculation: dict
     evidence: tuple[EvidenceItem, ...]
     review_question: str
+    priority: str = "P2"
+    evidence_status: str = "NOT_CHECKED"
+    corroboration_notes: tuple[str, ...] = ()
 
     def to_dict(self) -> dict:
         return {
             "finding_id": self.finding_id,
             "rule_id": self.rule_id,
             "severity": self.severity,
+            "priority": self.priority,
+            "evidence_status": self.evidence_status,
+            "corroboration_notes": list(self.corroboration_notes),
             "rationale": self.rationale,
             "calculation": self.calculation,
             "evidence": [item.to_dict() for item in self.evidence],
@@ -140,6 +192,8 @@ def _check_dup_invoice(
                         finding_id=_group_finding_id("DUP_INVOICE", cluster),
                         rule_id="DUP_INVOICE",
                         severity="review",
+                        priority=BASE_RULE_PRIORITY["DUP_INVOICE"],
+                        evidence_status="NOT_CHECKED",
                         rationale=(
                             f"{len(cluster)} positive expenses for {cluster[0].vendor} share "
                             f"invoice {cluster[0].invoice_id!r} and exact amount "
@@ -231,6 +285,8 @@ def _check_split_threshold(
                         finding_id=_group_finding_id("SPLIT_THRESHOLD", distinct_cluster),
                         rule_id="SPLIT_THRESHOLD",
                         severity="review",
+                        priority=BASE_RULE_PRIORITY["SPLIT_THRESHOLD"],
+                        evidence_status="NOT_CHECKED",
                         rationale=(
                             f"{len(distinct_cluster)} unapproved sub-threshold expenses for "
                             f"{distinct_cluster[0].vendor} ({basis_desc}) within {span_days} days "
@@ -278,6 +334,8 @@ def _check_reserve_drift(txs: tuple[Transaction, ...], policy: AuditPolicy) -> l
                 finding_id=_group_finding_id("RESERVE_DRIFT", [tx]),
                 rule_id="RESERVE_DRIFT",
                 severity="review",
+                priority=BASE_RULE_PRIORITY["RESERVE_DRIFT"],
+                evidence_status="NOT_CHECKED",
                 rationale=(
                     f"{fund_label.capitalize()} fund disbursement of {format_cents(tx.amount_cents)} to "
                     f"{tx.vendor} is categorized as {tx.category!r}, outside configured "
@@ -408,6 +466,8 @@ def _check_fee_spike(
                         finding_id=_group_finding_id("FEE_SPIKE", [current_tx]),
                         rule_id="FEE_SPIKE",
                         severity="review",
+                        priority=BASE_RULE_PRIORITY["FEE_SPIKE"],
+                        evidence_status="NOT_CHECKED",
                         rationale=(
                             f"Monthly {policy.fee_spike_category} to {current_tx.vendor} rose to "
                             f"{format_cents(current_tx.amount_cents)}, up {format_cents(increase_cents)} "
@@ -450,6 +510,8 @@ def _check_missing_approval(txs: tuple[Transaction, ...], policy: AuditPolicy) -
                 finding_id=_group_finding_id("MISSING_APPROVAL", [tx]),
                 rule_id="MISSING_APPROVAL",
                 severity="review",
+                priority=BASE_RULE_PRIORITY["MISSING_APPROVAL"],
+                evidence_status="NOT_CHECKED",
                 rationale=(
                     f"Expense of {format_cents(tx.amount_cents)} to {tx.vendor} meets or exceeds "
                     f"the {format_cents(policy.approval_threshold_cents)} board approval threshold "
@@ -518,6 +580,8 @@ def _check_round_number_repeat(
                         finding_id=_group_finding_id("ROUND_NUMBER_REPEAT", distinct_cluster),
                         rule_id="ROUND_NUMBER_REPEAT",
                         severity="review",
+                        priority=BASE_RULE_PRIORITY["ROUND_NUMBER_REPEAT"],
+                        evidence_status="NOT_CHECKED",
                         rationale=(
                             f"{len(distinct_cluster)} unapproved expenses of exact round amount "
                             f"{format_cents(distinct_cluster[0].amount_cents)} to "
@@ -547,8 +611,93 @@ def _check_round_number_repeat(
     return findings
 
 
+def _check_self_approval(txs: tuple[Transaction, ...], policy: AuditPolicy) -> list[Finding]:
+    """Flag positive disbursements where optional entered_by matches approved_by."""
+    findings: list[Finding] = []
+    for tx in sorted(txs, key=lambda t: (t.date, t.transaction_id)):
+        if tx.amount_cents <= 0:
+            continue
+        if tx.category in policy.approval_exempt_categories:
+            continue
+        if not tx.entered_by_norm or not tx.approved_by_norm:
+            continue
+        if tx.entered_by_norm != tx.approved_by_norm:
+            continue
+
+        findings.append(
+            Finding(
+                finding_id=_group_finding_id("SELF_APPROVAL", [tx]),
+                rule_id="SELF_APPROVAL",
+                severity="review",
+                priority=BASE_RULE_PRIORITY["SELF_APPROVAL"],
+                evidence_status="NOT_CHECKED",
+                rationale=(
+                    f"Disbursement of {format_cents(tx.amount_cents)} to {tx.vendor} recorded "
+                    "matching entered_by and approved_by values on the same transaction "
+                    "(identifiers redacted), indicating a separation-of-duties control event."
+                ),
+                calculation={
+                    "amount_cents": tx.amount_cents,
+                    "control_event": "entered_by_matches_approved_by",
+                },
+                evidence=(_evidence_from_tx(tx),),
+                review_question=(
+                    "Did a second authorized officer independently review and co-approve this "
+                    "disbursement in accordance with separation-of-duties policy?"
+                ),
+            )
+        )
+    return findings
+
+
+def _check_pre_payout_bank_change(
+    txs: tuple[Transaction, ...], policy: AuditPolicy
+) -> list[Finding]:
+    """Flag positive disbursements occurring within the configured window after a bank change."""
+    findings: list[Finding] = []
+    for tx in sorted(txs, key=lambda t: (t.date, t.transaction_id)):
+        if tx.amount_cents <= 0:
+            continue
+        if tx.amount_cents < policy.bank_change_minimum_cents:
+            continue
+        if tx.category in policy.approval_exempt_categories:
+            continue
+        if tx.bank_account_changed_date is None:
+            continue
+
+        days_since = (tx.date - tx.bank_account_changed_date).days
+        if 0 <= days_since <= policy.bank_change_window_days:
+            findings.append(
+                Finding(
+                    finding_id=_group_finding_id("PRE_PAYOUT_BANK_CHANGE", [tx]),
+                    rule_id="PRE_PAYOUT_BANK_CHANGE",
+                    severity="review",
+                    priority=BASE_RULE_PRIORITY["PRE_PAYOUT_BANK_CHANGE"],
+                    evidence_status="NOT_CHECKED",
+                    rationale=(
+                        f"Disbursement of {format_cents(tx.amount_cents)} to {tx.vendor} occurred "
+                        f"{days_since} day(s) after a recorded vendor bank-account change on "
+                        f"{tx.bank_account_changed_date_raw} (policy review window: "
+                        f"{policy.bank_change_window_days} days)."
+                    ),
+                    calculation={
+                        "amount_cents": tx.amount_cents,
+                        "days_since_bank_change": days_since,
+                        "window_days": policy.bank_change_window_days,
+                        "bank_account_changed_date": tx.bank_account_changed_date_raw,
+                    },
+                    evidence=(_evidence_from_tx(tx),),
+                    review_question=(
+                        "Was the vendor bank-account change verified via an independent callback "
+                        "to a known contact before this payment was released?"
+                    ),
+                )
+            )
+    return findings
+
+
 def run_audit(ledger: LoadedLedger, policy: AuditPolicy) -> AuditResult:
-    """Run all six deterministic audit rules and return sorted, reproducible results."""
+    """Run all deterministic internal audit rules and return sorted, reproducible results."""
     txs = ledger.transactions
 
     dup_findings, dup_ids = _check_dup_invoice(txs, policy)
@@ -557,6 +706,23 @@ def run_audit(ledger: LoadedLedger, policy: AuditPolicy) -> AuditResult:
     fee_findings, fee_skipped = _check_fee_spike(txs, policy)
     approval_findings = _check_missing_approval(txs, policy)
     round_findings = _check_round_number_repeat(txs, policy, dup_ids | split_ids)
+    rules_evaluated: list[str] = [
+        "DUP_INVOICE",
+        "SPLIT_THRESHOLD",
+        "RESERVE_DRIFT",
+        "FEE_SPIKE",
+        "MISSING_APPROVAL",
+        "ROUND_NUMBER_REPEAT",
+    ]
+    self_approval_findings: list[Finding] = []
+    if {"entered_by", "approved_by"}.issubset(ledger.available_columns):
+        rules_evaluated.append("SELF_APPROVAL")
+        self_approval_findings = _check_self_approval(txs, policy)
+
+    bank_change_findings: list[Finding] = []
+    if "bank_account_changed_date" in ledger.available_columns:
+        rules_evaluated.append("PRE_PAYOUT_BANK_CHANGE")
+        bank_change_findings = _check_pre_payout_bank_change(txs, policy)
 
     all_findings = (
         dup_findings
@@ -565,14 +731,18 @@ def run_audit(ledger: LoadedLedger, policy: AuditPolicy) -> AuditResult:
         + fee_findings
         + approval_findings
         + round_findings
+        + self_approval_findings
+        + bank_change_findings
     )
 
     rule_rank = {rule: idx for idx, rule in enumerate(RULE_ORDER)}
-    all_findings.sort(key=lambda f: (rule_rank[f.rule_id], f.finding_id))
+    all_findings.sort(
+        key=lambda f: (PRIORITY_RANK[f.priority], rule_rank[f.rule_id], f.finding_id)
+    )
     fee_skipped.sort(key=lambda s: (s.rule_id, s.scope))
 
     return AuditResult(
         findings=tuple(all_findings),
         skipped_checks=tuple(fee_skipped),
-        rules_evaluated=RULE_ORDER,
+        rules_evaluated=tuple(rules_evaluated),
     )

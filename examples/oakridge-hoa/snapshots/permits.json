@@ -1,0 +1,15 @@
+{
+  "snapshot_type": "municipal_permits",
+  "as_of_date": "2025-12-31",
+  "source": "Synthetic Municipal Building Permits Snapshot (Oakridge HOA Demo)",
+  "records": [
+    {
+      "permit_id": "PRM-OAK-2025-0412",
+      "jurisdiction": "US-CA",
+      "business_name": "Apex Roofing & Gutters",
+      "status": "issued",
+      "issued_date": "2025-03-01",
+      "expiration_date": "2025-10-10"
+    }
+  ]
+}

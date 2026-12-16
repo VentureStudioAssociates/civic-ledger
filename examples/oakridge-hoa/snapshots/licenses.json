@@ -1,0 +1,47 @@
+{
+  "snapshot_type": "contractor_licenses",
+  "as_of_date": "2025-12-31",
+  "source": "Synthetic State Contractors License Snapshot (Oakridge HOA Demo)",
+  "records": [
+    {
+      "license_id": "CA-CSLB-774210",
+      "jurisdiction": "US-CA",
+      "business_name": "Ridgeway Electrical",
+      "status": "expired",
+      "effective_date": "2022-04-01",
+      "expiration_date": "2025-03-31"
+    },
+    {
+      "license_id": "CA-CSLB-551890",
+      "jurisdiction": "US-CA",
+      "business_name": "Apex Roofing & Gutters",
+      "status": "active",
+      "effective_date": "2023-01-01",
+      "expiration_date": "2027-01-01"
+    },
+    {
+      "license_id": "CA-CSLB-990011",
+      "jurisdiction": "US-CA",
+      "business_name": "Brightside Handyman LLC",
+      "status": "revoked",
+      "effective_date": "2021-01-01",
+      "expiration_date": "2024-12-31"
+    },
+    {
+      "license_id": "CA-CSLB-612044",
+      "jurisdiction": "US-CA",
+      "business_name": "Greenleaf Grounds",
+      "status": "active",
+      "effective_date": "2022-01-01",
+      "expiration_date": "2026-12-31"
+    },
+    {
+      "license_id": "CA-CSLB-509311",
+      "jurisdiction": "US-CA",
+      "business_name": "Clearview Pool Service",
+      "status": "active",
+      "effective_date": "2023-06-01",
+      "expiration_date": "2027-06-01"
+    }
+  ]
+}

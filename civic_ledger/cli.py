@@ -17,6 +17,12 @@ from civic_ledger.adapters import (
     render_import_receipt_json,
 )
 from civic_ledger.config import ConfigError, load_policy
+from civic_ledger.corroboration import (
+    CorroborationError,
+    apply_corroboration,
+    load_snapshots,
+    load_vendor_registry,
+)
 from civic_ledger.explain import (
     PrivacyBoundaryError,
     generate_board_prompt,
@@ -68,7 +74,14 @@ def _run_audit_pipeline(
     profile: str = "canonical",
     mapping_path: Path | None = None,
     dry_run: bool = False,
+    vendors_path: Path | None = None,
+    snapshots_dir: Path | None = None,
 ) -> int:
+    if (vendors_path is None) != (snapshots_dir is None):
+        raise CorroborationError(
+            "Offline corroboration requires both --vendors and --snapshots together"
+        )
+
     policy = load_policy(config_path)
     ledger, receipt = ingest_ledger(
         input_path=ledger_path,
@@ -82,6 +95,11 @@ def _run_audit_pipeline(
         return 0
 
     result = run_audit(ledger, policy)
+    if vendors_path is not None and snapshots_dir is not None:
+        registry = load_vendor_registry(vendors_path)
+        snapshots = load_snapshots(snapshots_dir)
+        result = apply_corroboration(ledger, policy, result, registry, snapshots)
+
     payload = build_findings_payload(ledger, policy, result)
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -115,7 +133,10 @@ def _run_audit_pipeline(
     )
     for finding in result.findings:
         rows = ", ".join(str(ev.row) for ev in finding.evidence if ev.role == "flagged")
-        print(f"  - [{finding.rule_id}] {finding.finding_id} (CSV line {rows})")
+        print(
+            f"  - [{finding.priority} | {finding.evidence_status}] "
+            f"[{finding.rule_id}] {finding.finding_id} (CSV line {rows})"
+        )
     for path in written:
         print(f"Wrote: {path}")
     if html_path is not None:
@@ -136,6 +157,8 @@ def _cmd_audit(args: argparse.Namespace) -> int:
         profile=args.profile,
         mapping_path=Path(args.mapping) if args.mapping else None,
         dry_run=args.dry_run,
+        vendors_path=Path(args.vendors) if args.vendors else None,
+        snapshots_dir=Path(args.snapshots) if args.snapshots else None,
     )
 
 
@@ -247,6 +270,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output format (default: all = json + markdown + html; 'both' = json + markdown).",
     )
     p_audit.add_argument(
+        "--vendors",
+        help="Optional local vendor registry CSV for opt-in offline public-record corroboration.",
+    )
+    p_audit.add_argument(
+        "--snapshots",
+        help="Optional directory of offline public-record JSON snapshots (licenses/permits/exclusions).",
+    )
+    p_audit.add_argument(
         "--fail-on-findings",
         action="store_true",
         help="Exit with status 1 if any findings are flagged.",
@@ -272,6 +303,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except (ConfigError, LedgerValidationError, AdapterError, PrivacyBoundaryError) as exc:
+    except (
+        ConfigError,
+        LedgerValidationError,
+        AdapterError,
+        CorroborationError,
+        PrivacyBoundaryError,
+    ) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
