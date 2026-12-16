@@ -815,3 +815,328 @@ def test_unevaluated_optional_controls_omitted_on_oakridge_ledger(tmp_path: Path
     partial_res = run_audit(load_ledger(partial_csv, OAKRIDGE_POLICY), OAKRIDGE_POLICY)
     assert "SELF_APPROVAL" not in partial_res.rules_evaluated
     assert "PRE_PAYOUT_BANK_CHANGE" in partial_res.rules_evaluated
+
+
+def test_future_issued_permit_not_masked_by_earlier_effective_date(tmp_path: Path) -> None:
+    """Round 2 Blocker 1: effective_date must not mask a later issued_date on permits."""
+    ledger_path = _write_csv(
+        tmp_path / "ledger.csv",
+        "date,transaction_id,vendor,invoice_id,amount,category,fund,payment_method,approval_id,project_id",
+        [
+            "2025-04-19,TX_BEFORE_ISSUED,Future Issued Co,INV-1,3200.00,general_maintenance,operating,check,,",
+            "2025-04-20,TX_ON_ISSUED,Future Issued Co,INV-2,3200.00,general_maintenance,operating,check,,",
+            "2025-04-19,TX_BEFORE_EFF,Future Eff Co,INV-3,3200.00,general_maintenance,operating,check,,",
+        ],
+    )
+    vendors_path = _write_csv(
+        tmp_path / "vendors.csv",
+        "vendor,jurisdiction,entity_id,license_id,permit_id,requires_license,requires_permit",
+        [
+            "Future Issued Co,US-CA,,,PRM-LATE-ISSUE,false,true",
+            "Future Eff Co,US-CA,,,PRM-LATE-EFF,false,true",
+        ],
+    )
+    snap_dir = tmp_path / "snapshots"
+    snap_dir.mkdir()
+    (snap_dir / "permits.json").write_text(
+        json.dumps(
+            {
+                "snapshot_type": "municipal_permits",
+                "as_of_date": "2025-12-31",
+                "source": "Synthetic Permits",
+                "records": [
+                    {
+                        "permit_id": "PRM-LATE-ISSUE",
+                        "jurisdiction": "US-CA",
+                        "business_name": "Future Issued Co",
+                        "status": "issued",
+                        "effective_date": "2025-01-01",
+                        "issued_date": "2025-04-20",
+                        "expiration_date": "2025-06-01",
+                    },
+                    {
+                        "permit_id": "PRM-LATE-EFF",
+                        "jurisdiction": "US-CA",
+                        "business_name": "Future Eff Co",
+                        "status": "issued",
+                        "effective_date": "2025-04-20",
+                        "issued_date": "2025-01-01",
+                        "expiration_date": "2025-06-01",
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    ledger = load_ledger(ledger_path, OAKRIDGE_POLICY)
+    result = apply_corroboration(
+        ledger,
+        OAKRIDGE_POLICY,
+        run_audit(ledger, OAKRIDGE_POLICY),
+        load_vendor_registry(vendors_path),
+        load_snapshots(snap_dir),
+    )
+
+    missing_by_tx = {
+        f.evidence[0].transaction_id: f
+        for f in result.findings
+        if f.rule_id == "MISSING_APPROVAL"
+    }
+    assert missing_by_tx["TX_BEFORE_ISSUED"].evidence_status == "CONTRADICTION"
+    assert missing_by_tx["TX_BEFORE_ISSUED"].priority == "P1"
+    assert any("not yet issued until 2025-04-20" in n for n in missing_by_tx["TX_BEFORE_ISSUED"].corroboration_notes)
+
+    assert missing_by_tx["TX_ON_ISSUED"].evidence_status == "CORROBORATED"
+    assert missing_by_tx["TX_ON_ISSUED"].priority == "P2"
+
+    assert missing_by_tx["TX_BEFORE_EFF"].evidence_status == "CONTRADICTION"
+    assert missing_by_tx["TX_BEFORE_EFF"].priority == "P1"
+    assert any("not yet effective until 2025-04-20" in n for n in missing_by_tx["TX_BEFORE_EFF"].corroboration_notes)
+
+    standalone_permits = [f for f in result.findings if f.rule_id == "PERMIT_NOT_CORROBORATED"]
+    assert {f.evidence[0].transaction_id for f in standalone_permits} == {
+        "TX_BEFORE_ISSUED",
+        "TX_BEFORE_EFF",
+    }
+
+
+def test_undated_adverse_statuses_and_future_clear_exclusion_return_inconclusive(
+    tmp_path: Path,
+) -> None:
+    """Round 2 Blocker 2: undated void/adverse permits and out-of-range clear exclusions must return INCONCLUSIVE."""
+    ledger_path = _write_csv(
+        tmp_path / "ledger.csv",
+        "date,transaction_id,vendor,invoice_id,amount,category,fund,payment_method,approval_id,project_id",
+        [
+            "2025-04-19,TX_VOID,Void Permit Co,INV-1,3200.00,general_maintenance,operating,check,,",
+            "2025-04-19,TX_DENIED,Denied Permit Co,INV-2,3200.00,general_maintenance,operating,check,,",
+            "2025-04-19,TX_CLEAR_FUTURE,Future Clear Co,INV-3,3200.00,general_maintenance,operating,check,,",
+            "2025-04-19,TX_CLEAR_EXPIRED,Expired Clear Co,INV-4,3200.00,general_maintenance,operating,check,,",
+            "2025-04-19,TX_CLEAR_UNDATED,Undated Clear Co,INV-5,3200.00,general_maintenance,operating,check,,",
+            "2025-04-19,TX_CLEAR_VALID,Valid Clear Co,INV-6,3200.00,general_maintenance,operating,check,,",
+        ],
+    )
+    vendors_path = _write_csv(
+        tmp_path / "vendors.csv",
+        "vendor,jurisdiction,entity_id,license_id,permit_id,requires_license,requires_permit",
+        [
+            "Void Permit Co,US-CA,,,PRM-VOID,false,true",
+            "Denied Permit Co,US-CA,,,PRM-DENIED,false,true",
+            "Future Clear Co,US-CA,CA-ENT-FUTURE,,,false,false",
+            "Expired Clear Co,US-CA,CA-ENT-EXPIRED,,,false,false",
+            "Undated Clear Co,US-CA,CA-ENT-UNDATED,,,false,false",
+            "Valid Clear Co,US-CA,CA-ENT-VALID,,,false,false",
+        ],
+    )
+    snap_dir = tmp_path / "snapshots"
+    snap_dir.mkdir()
+    (snap_dir / "permits.json").write_text(
+        json.dumps(
+            {
+                "snapshot_type": "municipal_permits",
+                "as_of_date": "2025-12-31",
+                "source": "Synthetic Permits",
+                "records": [
+                    {
+                        "permit_id": "PRM-VOID",
+                        "jurisdiction": "US-CA",
+                        "business_name": "Void Permit Co",
+                        "status": "void",
+                    },
+                    {
+                        "permit_id": "PRM-DENIED",
+                        "jurisdiction": "US-CA",
+                        "business_name": "Denied Permit Co",
+                        "status": "denied",
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (snap_dir / "exclusions.json").write_text(
+        json.dumps(
+            {
+                "snapshot_type": "public_exclusions",
+                "as_of_date": "2025-12-31",
+                "source": "Synthetic Exclusions",
+                "records": [
+                    {
+                        "entity_id": "CA-ENT-FUTURE",
+                        "jurisdiction": "US-CA",
+                        "business_name": "Future Clear Co",
+                        "status": "clear",
+                        "effective_date": "2025-05-01",
+                    },
+                    {
+                        "entity_id": "CA-ENT-EXPIRED",
+                        "jurisdiction": "US-CA",
+                        "business_name": "Expired Clear Co",
+                        "status": "clear",
+                        "effective_date": "2025-01-01",
+                        "expiration_date": "2025-03-31",
+                    },
+                    {
+                        "entity_id": "CA-ENT-UNDATED",
+                        "jurisdiction": "US-CA",
+                        "business_name": "Undated Clear Co",
+                        "status": "clear",
+                    },
+                    {
+                        "entity_id": "CA-ENT-VALID",
+                        "jurisdiction": "US-CA",
+                        "business_name": "Valid Clear Co",
+                        "status": "clear",
+                        "effective_date": "2025-01-01",
+                        "expiration_date": "2025-12-31",
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    ledger = load_ledger(ledger_path, OAKRIDGE_POLICY)
+    result = apply_corroboration(
+        ledger,
+        OAKRIDGE_POLICY,
+        run_audit(ledger, OAKRIDGE_POLICY),
+        load_vendor_registry(vendors_path),
+        load_snapshots(snap_dir),
+    )
+
+    # Zero standalone PERMIT_NOT_CORROBORATED or EXCLUSION_MATCH_REVIEW contradictions.
+    assert {f.rule_id for f in result.findings} == {"MISSING_APPROVAL"}
+    missing_by_tx = {f.evidence[0].transaction_id: f for f in result.findings}
+
+    for tx_id in (
+        "TX_VOID",
+        "TX_DENIED",
+        "TX_CLEAR_FUTURE",
+        "TX_CLEAR_EXPIRED",
+        "TX_CLEAR_UNDATED",
+    ):
+        assert missing_by_tx[tx_id].evidence_status == "INCONCLUSIVE", tx_id
+        assert missing_by_tx[tx_id].priority == "P2", tx_id
+
+    assert missing_by_tx["TX_CLEAR_VALID"].evidence_status == "CORROBORATED"
+    assert missing_by_tx["TX_CLEAR_VALID"].priority == "P2"
+
+
+def test_stale_snapshot_predating_transaction_returns_inconclusive(tmp_path: Path) -> None:
+    """Round 2 Blocker 3: January snapshot evaluated against April transactions must return INCONCLUSIVE."""
+    ledger_path = _write_csv(
+        tmp_path / "ledger.csv",
+        "date,transaction_id,vendor,invoice_id,amount,category,fund,payment_method,approval_id,project_id",
+        [
+            "2025-04-19,TX_MISSING_PRM,Missing Permit Co,INV-1,3200.00,general_maintenance,operating,check,,",
+            "2025-04-19,TX_CLEAR_EXCL,Clear Excl Co,INV-2,3200.00,general_maintenance,operating,check,,",
+            "2025-04-19,TX_OPEN_EXCL,Open Active Excl Co,INV-3,3200.00,general_maintenance,operating,check,,",
+            "2025-04-19,TX_ABSENT_EXCL,Absent Excl Co,INV-4,3200.00,general_maintenance,operating,check,,",
+            "2025-04-19,TX_LIC,Stale Lic Co,INV-5,3200.00,general_maintenance,operating,check,,",
+        ],
+    )
+    vendors_path = _write_csv(
+        tmp_path / "vendors.csv",
+        "vendor,jurisdiction,entity_id,license_id,permit_id,requires_license,requires_permit",
+        [
+            "Missing Permit Co,US-CA,,,PRM-APRIL-NEW,false,true",
+            "Clear Excl Co,US-CA,CA-ENT-CLEAR,,,false,false",
+            "Open Active Excl Co,US-CA,CA-ENT-OPEN,,,false,false",
+            "Absent Excl Co,US-CA,CA-ENT-ABSENT,,,false,false",
+            "Stale Lic Co,US-CA,,LIC-STALE,,true,false",
+        ],
+    )
+    snap_dir = tmp_path / "snapshots"
+    snap_dir.mkdir()
+    (snap_dir / "permits.json").write_text(
+        json.dumps(
+            {
+                "snapshot_type": "municipal_permits",
+                "as_of_date": "2025-01-15",
+                "source": "Synthetic Stale Permits",
+                "records": [
+                    {
+                        "permit_id": "PRM-JAN-OTHER",
+                        "jurisdiction": "US-CA",
+                        "business_name": "Other Co",
+                        "status": "issued",
+                        "issued_date": "2025-01-01",
+                        "expiration_date": "2025-12-31",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (snap_dir / "exclusions.json").write_text(
+        json.dumps(
+            {
+                "snapshot_type": "public_exclusions",
+                "as_of_date": "2025-01-15",
+                "source": "Synthetic Stale Exclusions",
+                "records": [
+                    {
+                        "entity_id": "CA-ENT-CLEAR",
+                        "jurisdiction": "US-CA",
+                        "business_name": "Clear Excl Co",
+                        "status": "clear",
+                        "effective_date": "2024-01-01",
+                    },
+                    {
+                        "entity_id": "CA-ENT-OPEN",
+                        "jurisdiction": "US-CA",
+                        "business_name": "Open Active Excl Co",
+                        "status": "active",
+                        "effective_date": "2024-06-01",
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (snap_dir / "licenses.json").write_text(
+        json.dumps(
+            {
+                "snapshot_type": "contractor_licenses",
+                "as_of_date": "2025-01-15",
+                "source": "Synthetic Stale Licenses",
+                "records": [
+                    {
+                        "license_id": "LIC-STALE",
+                        "jurisdiction": "US-CA",
+                        "business_name": "Stale Lic Co",
+                        "status": "active",
+                        "effective_date": "2024-01-01",
+                        "expiration_date": "2027-01-01",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    ledger = load_ledger(ledger_path, OAKRIDGE_POLICY)
+    result = apply_corroboration(
+        ledger,
+        OAKRIDGE_POLICY,
+        run_audit(ledger, OAKRIDGE_POLICY),
+        load_vendor_registry(vendors_path),
+        load_snapshots(snap_dir),
+    )
+
+    # No false contradictions, no false clearances, and no false P0/P1 escalations.
+    assert {f.rule_id for f in result.findings} == {"MISSING_APPROVAL"}
+    missing_by_tx = {f.evidence[0].transaction_id: f for f in result.findings}
+    for tx_id in (
+        "TX_MISSING_PRM",
+        "TX_CLEAR_EXCL",
+        "TX_OPEN_EXCL",
+        "TX_ABSENT_EXCL",
+        "TX_LIC",
+    ):
+        finding = missing_by_tx[tx_id]
+        assert finding.evidence_status == "INCONCLUSIVE", tx_id
+        assert finding.priority == "P2", tx_id
+        assert any("predates transaction date 2025-04-19" in n for n in finding.corroboration_notes), tx_id

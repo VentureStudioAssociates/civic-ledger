@@ -57,7 +57,7 @@ _LICENSE_CONFLICT_STATUSES: frozenset[str] = frozenset(
 )
 _PERMIT_VALID_STATUSES: frozenset[str] = frozenset({"issued", "active", "finaled", "approved"})
 _PERMIT_CONFLICT_STATUSES: frozenset[str] = frozenset(
-    {"void", "revoked", "denied", "expired", "not_found"}
+    {"void", "revoked", "suspended", "denied", "expired", "inactive", "not_found"}
 )
 
 
@@ -97,6 +97,7 @@ class SnapshotRecord:
     business_name_norm: str
     status: str
     effective_date: date | None
+    issued_date: date | None
     expiration_date: date | None
     source: str
     as_of_date: str
@@ -107,6 +108,7 @@ class SnapshotIndex:
     snapshot_type: str
     source: str
     as_of_date: str
+    as_of: date | None
     by_id_jurisdiction: dict[tuple[str, str], tuple[SnapshotRecord, ...]]
     by_name_norm: dict[str, tuple[SnapshotRecord, ...]]
     jurisdictions: frozenset[str]
@@ -265,6 +267,8 @@ def _load_snapshot_file(path: Path, id_field: str, expected_type: str) -> tuple[
         raise CorroborationError(
             f"Snapshot {path.name} requires an ISO YYYY-MM-DD 'as_of_date'"
         )
+    as_of_parsed = _parse_optional_date(as_of_date, f"Snapshot {path.name} as_of_date")
+    assert as_of_parsed is not None
 
     records_raw = doc.get("records")
     if not isinstance(records_raw, list):
@@ -298,10 +302,15 @@ def _load_snapshot_file(path: Path, id_field: str, expected_type: str) -> tuple[
                 f"Snapshot {path.name} record #{idx} 'business_name' must be a string"
             )
 
-        eff_raw = rec.get("effective_date", rec.get("issued_date"))
-        exp_raw = rec.get("expiration_date")
-        eff_date = _parse_optional_date(eff_raw, f"{path.name} record #{idx} effective/issued date")
-        exp_date = _parse_optional_date(exp_raw, f"{path.name} record #{idx} expiration_date")
+        eff_date = _parse_optional_date(
+            rec.get("effective_date"), f"{path.name} record #{idx} effective_date"
+        )
+        issued_date = _parse_optional_date(
+            rec.get("issued_date"), f"{path.name} record #{idx} issued_date"
+        )
+        exp_date = _parse_optional_date(
+            rec.get("expiration_date"), f"{path.name} record #{idx} expiration_date"
+        )
 
         jur_norm = normalize_key(jur)
         id_norm = normalize_key(rec_id)
@@ -317,6 +326,7 @@ def _load_snapshot_file(path: Path, id_field: str, expected_type: str) -> tuple[
             business_name_norm=name_norm,
             status=status.strip().casefold(),
             effective_date=eff_date,
+            issued_date=issued_date,
             expiration_date=exp_date,
             source=source.strip(),
             as_of_date=as_of_date.strip(),
@@ -330,6 +340,7 @@ def _load_snapshot_file(path: Path, id_field: str, expected_type: str) -> tuple[
             snapshot_type=expected_type,
             source=source.strip(),
             as_of_date=as_of_date.strip(),
+            as_of=as_of_parsed,
             by_id_jurisdiction={k: tuple(v) for k, v in by_id_jur.items()},
             by_name_norm={k: tuple(v) for k, v in by_name.items()},
             jurisdictions=frozenset(jurisdictions),
@@ -437,6 +448,24 @@ def _eval_exclusion_record(tx: Transaction, rec: SnapshotRecord) -> tuple[str, s
         )
 
     if rec.status == "clear":
+        if rec.effective_date is None:
+            return (
+                "INCONCLUSIVE",
+                "clear exclusion missing effective_date; historical coverage on transaction date uncertain",
+                rec.status,
+            )
+        if tx.date < rec.effective_date:
+            return (
+                "INCONCLUSIVE",
+                f"clear exclusion not effective until {rec.effective_date.isoformat()} (after {tx.date_raw})",
+                rec.status,
+            )
+        if rec.expiration_date is not None and tx.date > rec.expiration_date:
+            return (
+                "INCONCLUSIVE",
+                f"clear exclusion expired {rec.expiration_date.isoformat()} (before {tx.date_raw})",
+                rec.status,
+            )
         return ("CORROBORATED", "clear", "clear")
 
     if rec.status in _EXCLUSION_INACTIVE_STATUSES:
@@ -495,6 +524,19 @@ def _eval_exclusion(
                 ),
             )
         return None
+
+    if snap.as_of is None or snap.as_of < tx.date:
+        return _CheckOutcome(
+            rule_id="EXCLUSION_MATCH_REVIEW",
+            status="INCONCLUSIVE",
+            note=(
+                f"Exclusion snapshot {snap.source} (as of {snap.as_of_date}) predates "
+                f"transaction date {tx.date_raw}; manual verification required."
+            ),
+            auth_id=vendor_rec.entity_id,
+            jurisdiction=vendor_rec.jurisdiction,
+            snapshot_source=snap.source,
+        )
 
     matches = snap.by_id_jurisdiction.get(
         (vendor_rec.entity_id_norm, vendor_rec.jurisdiction_norm), ()
@@ -588,6 +630,12 @@ def _eval_license_record(tx: Transaction, rec: SnapshotRecord) -> tuple[str, str
     if rec.status not in _LICENSE_VALID_STATUSES and rec.status not in _LICENSE_CONFLICT_STATUSES:
         return ("INCONCLUSIVE", f"unrecognized status {rec.status!r}", rec.status)
 
+    if rec.issued_date is not None and tx.date < rec.issued_date:
+        return (
+            "CONTRADICTION",
+            f"not yet issued until {rec.issued_date.isoformat()}",
+            "not_yet_issued",
+        )
     if rec.effective_date is not None and tx.date < rec.effective_date:
         return (
             "CONTRADICTION",
@@ -601,11 +649,14 @@ def _eval_license_record(tx: Transaction, rec: SnapshotRecord) -> tuple[str, str
             "expired",
         )
 
+    start_dates = [d for d in (rec.issued_date, rec.effective_date) if d is not None]
+    start_date = max(start_dates) if start_dates else None
+
     if rec.status in _LICENSE_VALID_STATUSES:
-        if rec.effective_date is not None and rec.expiration_date is not None:
+        if start_date is not None and rec.expiration_date is not None:
             return (
                 "CORROBORATED",
-                f"active ({rec.effective_date.isoformat()} to {rec.expiration_date.isoformat()})",
+                f"active ({start_date.isoformat()} to {rec.expiration_date.isoformat()})",
                 "active",
             )
         return (
@@ -615,7 +666,7 @@ def _eval_license_record(tx: Transaction, rec: SnapshotRecord) -> tuple[str, str
         )
 
     if rec.status == "expired":
-        if rec.effective_date is not None and rec.expiration_date is not None:
+        if start_date is not None and rec.expiration_date is not None:
             return (
                 "CORROBORATED",
                 f"valid on {tx.date_raw} (expired later on {rec.expiration_date.isoformat()})",
@@ -630,7 +681,7 @@ def _eval_license_record(tx: Transaction, rec: SnapshotRecord) -> tuple[str, str
     # revoked / suspended / inactive without a revocation/suspension date in schema
     return (
         "INCONCLUSIVE",
-        f"license status {rec.status!r} has uncertain historical effective date on {tx.date_raw}",
+        f"license status {rec.status!r} lacks date boundaries proving it applied on {tx.date_raw}",
         rec.status,
     )
 
@@ -662,6 +713,19 @@ def _eval_license(
                 f"Missing authoritative license_id or jurisdiction for {tx.vendor!r}; "
                 "contractor license could not be corroborated."
             ),
+        )
+
+    if snap.as_of is None or snap.as_of < tx.date:
+        return _CheckOutcome(
+            rule_id="LICENSE_STATUS_CONFLICT",
+            status="INCONCLUSIVE",
+            note=(
+                f"License snapshot {snap.source} (as of {snap.as_of_date}) predates "
+                f"transaction date {tx.date_raw}; manual verification required."
+            ),
+            auth_id=vendor_rec.license_id,
+            jurisdiction=vendor_rec.jurisdiction,
+            snapshot_source=snap.source,
         )
 
     matches = snap.by_id_jurisdiction.get(
@@ -757,14 +821,17 @@ def _eval_permit_record(tx: Transaction, rec: SnapshotRecord) -> tuple[str, str,
     if rec.status not in _PERMIT_VALID_STATUSES and rec.status not in _PERMIT_CONFLICT_STATUSES:
         return ("INCONCLUSIVE", f"unrecognized status {rec.status!r}", rec.status)
 
-    if rec.status in {"void", "denied", "not_found"}:
-        return ("CONTRADICTION", rec.status, rec.status)
-
+    if rec.issued_date is not None and tx.date < rec.issued_date:
+        return (
+            "CONTRADICTION",
+            f"not yet issued until {rec.issued_date.isoformat()}",
+            "not_yet_issued",
+        )
     if rec.effective_date is not None and tx.date < rec.effective_date:
         return (
             "CONTRADICTION",
-            f"not yet issued until {rec.effective_date.isoformat()}",
-            "not_yet_issued",
+            f"not yet effective until {rec.effective_date.isoformat()}",
+            "not_yet_effective",
         )
     if rec.expiration_date is not None and tx.date > rec.expiration_date:
         return (
@@ -773,11 +840,14 @@ def _eval_permit_record(tx: Transaction, rec: SnapshotRecord) -> tuple[str, str,
             "expired",
         )
 
+    start_dates = [d for d in (rec.issued_date, rec.effective_date) if d is not None]
+    start_date = max(start_dates) if start_dates else None
+
     if rec.status in _PERMIT_VALID_STATUSES:
-        if rec.effective_date is not None and rec.expiration_date is not None:
+        if start_date is not None and rec.expiration_date is not None:
             return (
                 "CORROBORATED",
-                f"{rec.status} ({rec.effective_date.isoformat()} to {rec.expiration_date.isoformat()})",
+                f"{rec.status} ({start_date.isoformat()} to {rec.expiration_date.isoformat()})",
                 rec.status,
             )
         return (
@@ -787,7 +857,7 @@ def _eval_permit_record(tx: Transaction, rec: SnapshotRecord) -> tuple[str, str,
         )
 
     if rec.status == "expired":
-        if rec.effective_date is not None and rec.expiration_date is not None:
+        if start_date is not None and rec.expiration_date is not None:
             return (
                 "CORROBORATED",
                 f"valid on {tx.date_raw} (expired later on {rec.expiration_date.isoformat()})",
@@ -799,10 +869,10 @@ def _eval_permit_record(tx: Transaction, rec: SnapshotRecord) -> tuple[str, str,
             rec.status,
         )
 
-    # revoked without a revocation date in schema
+    # void / revoked / suspended / denied / inactive / not_found without status date boundaries in schema
     return (
         "INCONCLUSIVE",
-        f"permit status {rec.status!r} has uncertain historical effective date on {tx.date_raw}",
+        f"permit status {rec.status!r} lacks date boundaries proving it applied on {tx.date_raw}",
         rec.status,
     )
 
@@ -834,6 +904,19 @@ def _eval_permit(
                 f"Missing authoritative permit_id or jurisdiction for {tx.vendor!r}; "
                 "building permit could not be corroborated."
             ),
+        )
+
+    if snap.as_of is None or snap.as_of < tx.date:
+        return _CheckOutcome(
+            rule_id="PERMIT_NOT_CORROBORATED",
+            status="INCONCLUSIVE",
+            note=(
+                f"Permit snapshot {snap.source} (as of {snap.as_of_date}) predates "
+                f"transaction date {tx.date_raw}; manual verification required."
+            ),
+            auth_id=vendor_rec.permit_id,
+            jurisdiction=vendor_rec.jurisdiction,
+            snapshot_source=snap.source,
         )
 
     matches = snap.by_id_jurisdiction.get(
